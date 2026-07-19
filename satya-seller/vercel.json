@@ -1,0 +1,8 @@
+{
+    "rewrites": [
+        {
+            "source": "/api/:path*",
+            "destination": "http://18.60.42.43/:path*"
+        }
+    ]
+}
