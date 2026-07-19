@@ -1,0 +1,73 @@
+# One command to run the whole thing:  docker compose up --build
+#
+#   db     — Postgres 16 with pgvector
+#   init   — one-shot: ensures schema, seeds synthetic data, trains the model,
+#            writes the model artifact to the shared `modeldata` volume, then exits
+#   api    — FastAPI (http://localhost:8000, Swagger at /docs) — starts after init succeeds
+#   worker — 2 recompute workers (scale freely; SKIP LOCKED prevents collisions)
+#
+# For frictionless judging without login, add  SATYA_DEV_NO_AUTH=true  to api/worker env.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: satya
+      POSTGRES_PASSWORD: satya
+      POSTGRES_DB: satya
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U satya"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  init:
+    build: .
+    command: python scripts/bootstrap.py --reset
+    environment:
+      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
+      SATYA_EMBED_BACKEND: local_multimodal
+      SATYA_EMBED_DIM: 768
+    volumes: ["modeldata:/app/data"]
+    depends_on:
+      db: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
+      SATYA_GROQ_API_KEY: ${SATYA_GROQ_API_KEY:-}
+      SATYA_DEV_NO_AUTH: ${SATYA_DEV_NO_AUTH:-true}
+      SATYA_EMBED_BACKEND: local_multimodal
+      SATYA_EMBED_DIM: 768
+      SATYA_OCR_BACKEND: planted
+      SATYA_VISION_LLM_BACKEND: template
+    ports: ["8000:8000"]
+    volumes: ["modeldata:/app/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+
+  worker:
+    build: .
+    command: python -m app.worker
+    environment:
+      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
+      SATYA_GROQ_API_KEY: ${SATYA_GROQ_API_KEY:-}
+      SATYA_EMBED_BACKEND: local_multimodal
+      SATYA_EMBED_DIM: 768
+      SATYA_OCR_BACKEND: planted
+      SATYA_VISION_LLM_BACKEND: template
+    volumes: ["modeldata:/app/data"]
+    depends_on:
+      db: {condition: service_healthy}
+      init: {condition: service_completed_successfully}
+    deploy:
+      replicas: 2
+
+volumes:
+  pgdata:
+  modeldata:

@@ -1,0 +1,33 @@
+# --- core API + persistence (install now) ---
+fastapi
+uvicorn[standard]
+pydantic
+pydantic-settings
+python-multipart              # multipart parsing for the voice upload endpoint
+sse-starlette                 # Server-Sent Events (score push)
+httpx                         # Groq Whisper HTTP client
+
+# --- Postgres + pgvector (replaces SQLite + FAISS) ---
+psycopg[binary]
+psycopg-pool
+pgvector
+
+# --- scoring engine ---
+numpy
+scipy
+lightgbm                      # the risk scorer
+shap                          # per-listing attribution -> feeds the counterfactual
+scikit-learn                  # AUC during training
+
+# --- optional live model input (heavy: pulls torch). Enable via env, then install. ---
+# sentence-transformers       # SATYA_EMBED_BACKEND=e5  and/or  SATYA_CLIP_ENABLED=true
+# faster-whisper              # local Whisper fallback when no Groq key
+#
+# --- optional multimodal identity (Phase 1). Enable with SATYA_EMBED_BACKEND=fashion_siglip
+#     (SATYA_EMBED_DIM=768), then install this group. Fetches Marqo-FashionSigLIP weights
+#     from HuggingFace on first use. Torch-free default stays 'hashing'; 'local_multimodal'
+#     is a torch-free stand-in for the same fusion path. ---
+# torch
+# open-clip-torch             # loads hf-hub:Marqo/marqo-fashionSigLIP
+# pillow                      # image decode for the real image encoder
+# easyocr                     # SATYA_OCR_BACKEND=easyocr (Phase 3, multilingual OCR; pulls torch)
