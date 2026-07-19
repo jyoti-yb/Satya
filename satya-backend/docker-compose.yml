@@ -23,7 +23,6 @@ services:
       retries: 10
 
   init:
-    restart: unless-stopped
     build: .
     env_file:
     - .env
@@ -46,6 +45,7 @@ services:
       init: {condition: service_completed_successfully}
 
   worker:
+    restart: unless-stopped
     build: .
     env_file:
     - .env
