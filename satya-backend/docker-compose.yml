@@ -9,12 +9,12 @@
 # For frictionless judging without login, add  SATYA_DEV_NO_AUTH=true  to api/worker env.
 services:
   db:
+    restart: unless-stopped
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_USER: satya
       POSTGRES_PASSWORD: satya
       POSTGRES_DB: satya
-    ports: ["5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U satya"]
@@ -23,28 +23,22 @@ services:
       retries: 10
 
   init:
+    restart: unless-stopped
     build: .
+    env_file:
+    - .env
     command: python scripts/bootstrap.py --reset
-    environment:
-      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
-      SATYA_EMBED_BACKEND: local_multimodal
-      SATYA_EMBED_DIM: 768
     volumes: ["modeldata:/app/data"]
     depends_on:
       db: {condition: service_healthy}
     restart: "no"
 
   api:
+    restart: unless-stopped
     build: .
+    env_file:
+    - .env
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
-    environment:
-      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
-      SATYA_GROQ_API_KEY: ${SATYA_GROQ_API_KEY:-}
-      SATYA_DEV_NO_AUTH: ${SATYA_DEV_NO_AUTH:-true}
-      SATYA_EMBED_BACKEND: local_multimodal
-      SATYA_EMBED_DIM: 768
-      SATYA_OCR_BACKEND: planted
-      SATYA_VISION_LLM_BACKEND: template
     ports: ["8000:8000"]
     volumes: ["modeldata:/app/data"]
     depends_on:
@@ -53,20 +47,14 @@ services:
 
   worker:
     build: .
+    env_file:
+    - .env
     command: python -m app.worker
-    environment:
-      SATYA_DATABASE_URL: postgresql://satya:satya@db:5432/satya
-      SATYA_GROQ_API_KEY: ${SATYA_GROQ_API_KEY:-}
-      SATYA_EMBED_BACKEND: local_multimodal
-      SATYA_EMBED_DIM: 768
-      SATYA_OCR_BACKEND: planted
-      SATYA_VISION_LLM_BACKEND: template
     volumes: ["modeldata:/app/data"]
     depends_on:
       db: {condition: service_healthy}
       init: {condition: service_completed_successfully}
-    deploy:
-      replicas: 2
+    
 
 volumes:
   pgdata:
