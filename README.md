@@ -4,9 +4,15 @@
 
 The platform combines **multimodal AI**, **vector similarity search**, **counterfactual explanations**, and **machine learning** to provide explainable recommendations that improve listing quality while maintaining a fast and scalable architecture.
 
+## 🎥 Demo
+
+| Live App | Demo Video |
+|----------|------------|
+| [Satya.app](https://satya-red.vercel.app/) | [Video](https://youtu.be/2aF7rKh80q4?si=N34kawKXhakncGVa) |
+
 # FEATURES
 
-## AI-POWERED LISTING VALIDATION
+### AI-POWERED LISTING VALIDATION
 
 * Predicts return risk before product publication
 * Detects customer expectation mismatches
@@ -14,7 +20,7 @@ The platform combines **multimodal AI**, **vector similarity search**, **counter
 * Generates explainable seller recommendations
 * Confidence-aware prediction using Conformal Prediction
 
-## MULTIMODAL PRODUCT UNDERSTANDING
+### MULTIMODAL PRODUCT UNDERSTANDING
 
 * Product image understanding using multimodal embeddings
 * Product identity representation using image + textual metadata
@@ -22,7 +28,7 @@ The platform combines **multimodal AI**, **vector similarity search**, **counter
 * Product similarity search using vector embeddings
 * Stable identity representation for retrieval
 
-## SMART RECOMMENDATION ENGINE
+### SMART RECOMMENDATION ENGINE
 
 * Counterfactual recommendation generation
 * Feature importance analysis
@@ -30,15 +36,14 @@ The platform combines **multimodal AI**, **vector similarity search**, **counter
 * Seller-friendly natural language explanations
 * Multilingual recommendation support
 
-## SIMILAR PRODUCT RETRIEVAL
+### SIMILAR PRODUCT RETRIEVAL
 
 * Semantic nearest-neighbor search
 * Historical product comparison
 * Retrieval based on product identity rather than listing quality
 * Fast Approximate Nearest Neighbor search using vector indexes
 
-
-## SCALABLE ARCHITECTURE
+### SCALABLE ARCHITECTURE
 
 * Asynchronous processing pipeline
 * Event-driven worker architecture
@@ -46,8 +51,7 @@ The platform combines **multimodal AI**, **vector similarity search**, **counter
 * Server-Sent Events (SSE) for live status updates
 * Designed for Kubernetes + KEDA deployment
 
-
-## DATA INTELLIGENCE
+### DATA INTELLIGENCE
 
 * Continuous learning from historical return data
 * Feature engineering pipeline
@@ -95,46 +99,9 @@ requirements.txt
 docker-compose.yml
 ```
 
----
-
 # SYSTEM ARCHITECTURE
 
-## DATA FLOW
-
-```
-Seller Listing
-        │
-        ▼
-Catalog Submission
-        │
-        ▼
-Identity Representation
-        │
-        ▼
-Multimodal Embedding Generation
-        │
-        ▼
-Vector Search
-        │
-        ▼
-Historical Neighbor Retrieval
-        │
-        ▼
-Feature Engineering
-        │
-        ▼
-Risk Prediction
-        │
-        ▼
-Counterfactual Analysis
-        │
-        ▼
-Recommendation Engine
-        │
-        ▼
-Seller Dashboard
-```
-
+<img width="559" height="416" alt="image" src="https://github.com/user-attachments/assets/831d068a-67b0-437e-ae38-c56220a44c3f" />
 
 # AI PIPELINE
 
@@ -187,8 +154,6 @@ Retrieved products provide:
 * Return patterns
 * Risk context
 
-
-
 ## RETURN RISK PREDICTION
 
 Machine learning predicts the probability that a listing will result in a customer return.
@@ -204,77 +169,7 @@ Prediction uses:
 ## COUNTERFACTUAL RECOMMENDATION ENGINE
 
 Instead of simply explaining why a listing is risky, SATYA identifies the smallest set of improvements that would reduce predicted return probability.
-
-Example:
-
-```
-Current Risk
-↓
-
-22%
-
-↓
-
-Add Fabric Composition
-
-↓
-
-Predicted Risk
-
-15%
-```
-
 Recommendations are ranked according to expected impact.
-
----
-
-# REAL-TIME PROCESSING
-
-Seller requests are processed asynchronously.
-
-```
-Seller
-
-↓
-
-FastAPI
-
-↓
-
-Queue
-
-↓
-
-Worker
-
-↓
-
-Embedding
-
-↓
-
-Retrieval
-
-↓
-
-Prediction
-
-↓
-
-Recommendation
-
-↓
-
-Database
-
-↓
-
-Seller Notification
-```
-
-Server-Sent Events (SSE) provide live progress updates.
-
----
 
 # DATABASE
 
@@ -294,8 +189,6 @@ Background Queue
 
 * PostgreSQL Queue / Redis Streams
 
----
-
 # SETUP
 
 ## Clone Repository
@@ -306,7 +199,6 @@ git clone https://github.com/<username>/satya.git
 cd satya
 ```
 
----
 
 ## Create Virtual Environment
 
@@ -320,39 +212,21 @@ source venv/bin/activate
 venv\Scripts\activate
 ```
 
----
-
 ## Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
-
 ## Environment Variables
 
-Create
+Create using .env.example
 
 ```
 .env
 ```
 
-Example
 
-```
-DATABASE_URL=
-
-GROQ_API_KEY=
-
-HF_TOKEN=
-
-POSTGRES_USER=
-
-POSTGRES_PASSWORD=
-```
-
----
 
 ## Start Database
 
@@ -360,7 +234,6 @@ POSTGRES_PASSWORD=
 docker compose up
 ```
 
----
 
 ## Start Backend
 
@@ -368,7 +241,6 @@ docker compose up
 python app.py
 ```
 
----
 
 ## Start Frontend
 
@@ -378,45 +250,35 @@ npm install
 npm run dev
 ```
 
----
-
 # TECHNICAL IMPLEMENTATION
 
-## MACHINE LEARNING
+### MACHINE LEARNING
 
 * Gradient Boosted Trees (LightGBM/XGBoost)
 * Counterfactual Explanation Engine
 * Conformal Prediction
 * Feature Engineering Pipeline
 
----
-
-## MULTIMODAL AI
+### MULTIMODAL AI
 
 * Product Identity Embeddings
 * Image Understanding
 * Vision-Language Attribute Extraction
 * Semantic Similarity Retrieval
 
----
-
-## VECTOR SEARCH
+### VECTOR SEARCH
 
 * pgvector
 * Approximate Nearest Neighbor Search
 * Cosine Similarity
 * Product Identity Retrieval
 
----
-
-## EVENT-DRIVEN PROCESSING
+### EVENT-DRIVEN PROCESSING
 
 * Async Worker Queue
 * Background Processing
 * SSE Notifications
 * Stateless API
-
----
 
 # OPEN SOURCE ATTRIBUTION
 
@@ -443,8 +305,6 @@ npm run dev
 | Pydantic                                          | MIT                | Data Validation                    | [https://docs.pydantic.dev](https://docs.pydantic.dev)                                     |
 
 
----
-
 # FUTURE ENHANCEMENTS
 
 * Fully multimodal retrieval using image + text embeddings
@@ -457,13 +317,9 @@ npm run dev
 * Batch catalog validation for enterprise sellers
 * Integration with e-commerce marketplaces
 
----
-
 # LICENSE
 
 This project is developed for research, educational, and prototype purposes. Third-party libraries are used under their respective open-source licenses. See the `LICENSE` file for complete details.
-
----
 
 # CREDITS
 
