@@ -106,3 +106,5 @@ body {
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
+
+html { scroll-behavior: smooth; }
