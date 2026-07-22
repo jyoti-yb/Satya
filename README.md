@@ -8,7 +8,7 @@ The platform combines **multimodal AI**, **vector similarity search**, **counter
 
 | Live App | Demo Video |
 |----------|------------|
-| [Satya.app](https://satya-red.vercel.app/) | [Video](https://youtu.be/2aF7rKh80q4?si=N34kawKXhakncGVa) |
+| [Satya.app](https://satya-red.vercel.app/) | [Video](https://youtu.be/DVvQO-_y6RY?si=oImk1Xes3Itzns6e) |
 
 # FEATURES
 
