@@ -33,6 +33,21 @@ SNIPPETS = [
      "raise a support ticket and a human will follow up."),
     ("voice", "You can describe your product by voice in Hindi, Tamil, or Telugu — Satya transcribes "
      "it into your listing description."),
+    ("how_create_listing", "To create a listing: open 'Analyze new listing', add a title, description, "
+     "category, price and at least one clear product photo, then press 'Run Satya analysis'. You can "
+     "type or use the voice note button to describe the product in your own language."),
+    ("how_analysis_works", "When you run analysis, Satya compares your listing to similar products, reads "
+     "your photo, and predicts the return risk before any sale — then shows the single highest-impact fix "
+     "plus other improvements, each with the exact predicted drop in risk."),
+    ("how_read_results", "On the result screen: the big number is the predicted return risk (Green/Yellow/Red "
+     "band). 'Highest-impact fix' is the one change that lowers risk most; 'More ways to reduce returns' lists "
+     "the rest. Apply a fix and Satya re-scores instantly so the drop you see is the drop you get."),
+    ("how_apply_fix", "To apply a suggestion, press 'Apply' next to it (or answer the one quick question). "
+     "Satya updates the listing and re-analyses automatically — you don't need to re-enter anything."),
+    ("photo_importance", "Always add a clear product photo. Without one, Satya can't verify colour, fit, or "
+     "garment type, so the listing is treated as high-risk. A good photo that matches your text lowers risk."),
+    ("change_language", "You can change your language any time from the language switcher in the top bar — the "
+     "interface and my replies will follow your choice (English, Hindi, Tamil, Telugu)."),
 ]
 
 _ids = [s[0] for s in SNIPPETS]

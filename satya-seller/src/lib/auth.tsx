@@ -15,20 +15,25 @@ interface AuthState {
   username: string | null;
   name: string;
   lang: string;
-  setToken: (token: string | null) => void;
+  setLang: (lang: string) => void;
   logout: () => void;
+  setToken: (token: string | null) => void;
   ready: boolean;
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 const STORAGE_KEY = "satya.seller.token";
+const LANG_KEY = "satya.seller.lang";
+export const SUPPORTED_LANGS = ["en", "hi", "ta", "te"] as const;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setTokenState] = useState<string | null>(null);
+  const [langState, setLangState] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     setTokenState(localStorage.getItem(STORAGE_KEY));
+    setLangState(localStorage.getItem(LANG_KEY));
     setReady(true);
   }, []);
 
@@ -38,7 +43,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     else localStorage.removeItem(STORAGE_KEY);
   };
 
+  const setLang = (l: string) => {
+    setLangState(l);
+    localStorage.setItem(LANG_KEY, l);
+  };
+
   const seller = token ? SELLERS[token] : undefined;
+  // the seller's explicit choice wins; otherwise fall back to their seed language, then English
+  const lang = langState ?? seller?.lang ?? "en";
 
   return (
     <AuthContext.Provider
@@ -46,7 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         token,
         username: token,
         name: seller?.name ?? "Seller",
-        lang: seller?.lang ?? "en",
+        lang,
+        setLang,
         setToken,
         logout: () => setToken(null),
         ready,

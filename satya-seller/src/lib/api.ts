@@ -140,11 +140,11 @@ export async function uploadImages(token: string, files: File[]): Promise<string
   return data.image_refs;
 }
 
-export async function analyzeListing(token: string, body: ListingInput) {
+export async function analyzeListing(token: string, body: ListingInput, lang?: string) {
   const res = await fetch(`${API_BASE}/listing/analyze`, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, lang }),
   });
   return handle<{ sku_id: string; state: string; job_id: number; analysis: string }>(res);
 }
@@ -156,11 +156,11 @@ export async function getRisk(token: string, sku: string): Promise<RiskStatus> {
   return handle<RiskStatus>(res);
 }
 
-export async function acceptFix(token: string, sku_id: string, feature: string) {
+export async function acceptFix(token: string, sku_id: string, feature: string, lang?: string) {
   const res = await fetch(`${API_BASE}/recommendation/accept`, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify({ sku_id, feature }),
+    body: JSON.stringify({ sku_id, feature, lang }),
   });
   return handle<{ sku_id: string; applied: string; job_id: number }>(res);
 }
@@ -169,12 +169,13 @@ export async function answerClarification(
   token: string,
   sku_id: string,
   attribute: string,
-  value: unknown = true
+  value: unknown = true,
+  lang?: string
 ) {
   const res = await fetch(`${API_BASE}/clarification/answer`, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify({ sku_id, attribute, value }),
+    body: JSON.stringify({ sku_id, attribute, value, lang }),
   });
   return handle<{ sku_id: string; answered: string; job_id: number }>(res);
 }
@@ -240,12 +241,13 @@ export async function chat(
   token: string,
   message: string,
   history: { role: string; content: string }[] = [],
-  sku_id?: string | null
+  sku_id?: string | null,
+  lang?: string
 ): Promise<ChatReply> {
   const res = await fetch(`${API_BASE}/chat`, {
     method: "POST",
     headers: authHeaders(token),
-    body: JSON.stringify({ message, history, sku_id: sku_id ?? null }),
+    body: JSON.stringify({ message, history, sku_id: sku_id ?? null, lang }),
   });
   return handle<ChatReply>(res);
 }

@@ -11,14 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { listTickets, createTicket, setTicketStatus, type Ticket } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-const CATEGORY_LABEL: Record<string, string> = {
-  bug: "Bug",
-  listing_help: "Listing help",
-  payment: "Payment",
-  policy: "Policy",
-  other: "Other",
-};
+import { useT } from "@/lib/i18n";
 
 function severityVariant(s: string): "success" | "warning" | "destructive" {
   return s === "high" ? "destructive" : s === "low" ? "success" : "warning";
@@ -26,14 +19,9 @@ function severityVariant(s: string): "success" | "warning" | "destructive" {
 function statusVariant(s: string): "success" | "warning" | "ai" {
   return s === "resolved" ? "success" : s === "in_progress" ? "ai" : "warning";
 }
-const STATUS_LABEL: Record<string, string> = {
-  open: "Open",
-  in_progress: "In progress",
-  resolved: "Resolved",
-};
-
 export default function Support() {
   const { token } = useAuth();
+  const tr = useT();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -89,12 +77,12 @@ export default function Support() {
   return (
     <div className="flex-1 space-y-6">
       <PageHeader
-        title="Support"
-        description="Raise a complaint or a bug and track it here. The Satya assistant can also open tickets for you."
+        title={tr("sup.title")}
+        description={tr("sup.subtitle")}
         actions={
           <Button className="gap-1.5" onClick={() => setShowForm((v) => !v)}>
             {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-            {showForm ? "Cancel" : "Raise an issue"}
+            {showForm ? tr("sup.cancel") : tr("sup.raiseIssue")}
           </Button>
         }
       />
@@ -102,33 +90,33 @@ export default function Support() {
       {showForm && (
         <Card>
           <CardContent className="p-5 space-y-4">
-            <h3 className="text-sm font-bold text-slate-800">Raise an issue</h3>
+            <h3 className="text-sm font-bold text-slate-800">{tr("sup.raiseIssue")}</h3>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-slate-600">Title</span>
+              <span className="text-xs font-semibold text-slate-600">{tr("sup.fieldTitle")}</span>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Payout for last week is stuck"
+                placeholder={tr("sup.fieldTitlePh")}
               />
             </label>
             <label className="space-y-1.5 block">
-              <span className="text-xs font-semibold text-slate-600">What's happening?</span>
+              <span className="text-xs font-semibold text-slate-600">{tr("sup.fieldBody")}</span>
               <textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
-                placeholder="Describe the problem. Satya auto-sorts it by type and urgency."
+                placeholder={tr("sup.fieldBodyPh")}
                 className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               />
             </label>
             <label className="space-y-1.5 block max-w-xs">
-              <span className="text-xs font-semibold text-slate-600">Related SKU (optional)</span>
-              <Input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. SKU-482910" />
+              <span className="text-xs font-semibold text-slate-600">{tr("sup.fieldSku")}</span>
+              <Input value={sku} onChange={(e) => setSku(e.target.value)} placeholder={tr("sup.fieldSkuPh")} />
             </label>
             <div className="flex justify-end">
               <Button disabled={!title.trim() || !body.trim() || submitting} onClick={submit} className="gap-1.5">
                 {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <LifeBuoy className="w-4 h-4" />}
-                Submit issue
+                {tr("sup.submit")}
               </Button>
             </div>
           </CardContent>
@@ -142,13 +130,13 @@ export default function Support() {
       ) : tickets.length === 0 ? (
         <EmptyState
           icon={LifeBuoy}
-          title="No issues yet"
-          description="When something isn't working, raise it here or ask the assistant to. You'll track every ticket from this page."
+          title={tr("sup.emptyTitle")}
+          description={tr("sup.emptyDesc")}
         />
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-slate-500">
-            {tickets.length} ticket{tickets.length === 1 ? "" : "s"} · {open} open
+            {tickets.length} {tickets.length === 1 ? tr("sup.ticket") : tr("sup.tickets")} · {open} {tr("sup.open")}
           </p>
           {tickets.map((t) => (
             <Card key={t.id}>
@@ -159,18 +147,18 @@ export default function Support() {
                       <span className="text-sm font-bold text-slate-900">{t.title}</span>
                       {t.source === "chatbot" && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-600">
-                          <Bot className="w-3 h-3" /> via assistant
+                          <Bot className="w-3 h-3" /> {tr("sup.viaAssistant")}
                         </span>
                       )}
                     </div>
                     <p className="mt-1 text-xs text-slate-500 leading-relaxed line-clamp-2">{t.body}</p>
                     <div className="mt-2 flex items-center gap-2 flex-wrap">
-                      <Badge variant="ai" className="text-[9px]">{CATEGORY_LABEL[t.category] ?? t.category}</Badge>
+                      <Badge variant="ai" className="text-[9px]">{tr("sup.cat." + t.category)}</Badge>
                       <Badge variant={severityVariant(t.severity)} className="text-[9px]">
-                        {t.severity} priority
+                        {t.severity} {tr("sup.priority")}
                       </Badge>
                       <Badge variant={statusVariant(t.status)} className="text-[9px]">
-                        {STATUS_LABEL[t.status] ?? t.status}
+                        {tr("sup.status." + t.status)}
                       </Badge>
                       {t.sku_id && <span className="text-[10px] text-slate-400">· {t.sku_id}</span>}
                       <span className="text-[10px] text-slate-400">
@@ -192,7 +180,7 @@ export default function Support() {
                         ) : (
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         )}
-                        Mark resolved
+                        {tr("sup.markResolved")}
                       </Button>
                     ) : (
                       <Button
@@ -207,7 +195,7 @@ export default function Support() {
                         ) : (
                           <RotateCcw className="w-3.5 h-3.5" />
                         )}
-                        Reopen
+                        {tr("sup.reopen")}
                       </Button>
                     )}
                   </div>

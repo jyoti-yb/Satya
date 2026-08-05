@@ -21,6 +21,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { useAuth } from "@/lib/auth";
 import { catalogHealth, type CatalogHealth } from "@/lib/api";
 import { pct, tierOf, titleCase } from "@/lib/satya";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const barColor = (t: string) =>
@@ -28,6 +29,7 @@ const barColor = (t: string) =>
 
 export default function SellerDashboard() {
   const { token, name } = useAuth();
+  const t = useT();
   const router = useRouter();
   const [data, setData] = useState<CatalogHealth | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,12 +54,12 @@ export default function SellerDashboard() {
   return (
     <div className="flex-1">
       <PageHeader
-        title={`Welcome back, ${name}`}
-        description="Satya reviews every listing for the mismatches that drive returns, and tells you the one change that helps most."
+        title={t("dash.welcome", { name })}
+        description={t("dash.subtitle")}
         actions={
           <Link href="/seller/products/new">
             <Button className="gap-1.5">
-              <Plus className="w-4 h-4" /> Analyze new listing
+              <Plus className="w-4 h-4" /> {t("dash.analyzeNew")}
             </Button>
           </Link>
         }
@@ -70,16 +72,16 @@ export default function SellerDashboard() {
       ) : listings.length === 0 ? (
         <EmptyState
           icon={Package}
-          title="No listings analyzed yet"
-          description="Add a product and Satya will forecast its return risk and the highest-impact fix in seconds."
-          action={{ label: "Analyze your first listing", onClick: () => router.push("/seller/products/new") }}
+          title={t("dash.emptyTitle")}
+          description={t("dash.emptyDesc")}
+          action={{ label: t("dash.emptyAction"), onClick: () => router.push("/seller/products/new") }}
         />
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard title="Listings" value={data?.count ?? 0} icon={Package} description="in your catalog" />
+            <StatCard title={t("dash.stat.listings")} value={data?.count ?? 0} icon={Package} description={t("dash.stat.listingsDesc")} />
             <StatCard
-              title="Avg return risk"
+              title={t("dash.stat.avgRisk")}
               value={`${avgPct}%`}
               icon={Sparkles}
               isAi
@@ -91,20 +93,20 @@ export default function SellerDashboard() {
               icon={ShieldAlert}
               description="listings with an open action"
             />
-            <StatCard title="Ready to publish" value={ready} icon={CheckCircle2} description="passed Satya's audit" />
+            <StatCard title={t("dash.stat.ready")} value={ready} icon={CheckCircle2} description={t("dash.stat.readyDesc")} />
           </div>
 
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
               <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
                 <ShieldAlert className="w-4 h-4 text-primary" />
-                Highest-risk listings
+                {t("dash.highRisk")}
               </div>
               <Link
                 href="/seller/products"
                 className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
               >
-                View catalog <ArrowRight className="w-3 h-3" />
+                {t("dash.viewCatalog")} <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
             <ul className="divide-y divide-slate-100">

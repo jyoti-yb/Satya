@@ -29,21 +29,17 @@ import {
   pct,
   tierOf,
   confLevel,
-  ACTION_LABEL,
-  FEATURE_LABEL,
-  currentValueFor,
-  suggestedValueFor,
   riskBand,
-  FINDING_LABEL,
-  findingSourceLabel,
 } from "@/lib/satya";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 const barColor = (t: string) =>
   t === "high" ? "bg-red-500" : t === "medium" ? "bg-amber-500" : "bg-green-500";
 
 export default function ListingDetail() {
-  const { token } = useAuth();
+  const { token, lang } = useAuth();
+  const t = useT();
   const params = useParams();
   const sku = decodeURIComponent(String(params.id));
   const [isNew, setIsNew] = useState(false);
@@ -66,7 +62,7 @@ export default function ListingDetail() {
     if (!token || !status) return;
     setActing(true);
     try {
-      await acceptFix(token, sku, feature);
+      await acceptFix(token, sku, feature, lang);
       setStatus({ ...status, updating: true }); // flip to analyzing; live hook takes over
     } finally {
       setActing(false);
@@ -77,7 +73,7 @@ export default function ListingDetail() {
     if (!token || !status) return;
     setActing(true);
     try {
-      await answerClarification(token, sku, attribute, value);
+      await answerClarification(token, sku, attribute, value, lang);
       setStatus({ ...status, updating: true });
     } finally {
       setActing(false);
@@ -133,7 +129,7 @@ export default function ListingDetail() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{sku}</h1>
           <p className="text-sm text-slate-500">
-            Return-risk analysis {status.version ? `· v${status.version}` : ""}
+            {t("pd.analysisVersion")}{status.version ? `${status.version}` : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -148,7 +144,7 @@ export default function ListingDetail() {
               variant={status.action === "APPROVE" ? "success" : status.action === "ASK_CLARIFICATION" ? "ai" : "warning"}
               className="text-[10px]"
             >
-              {ACTION_LABEL[status.action] ?? status.action}
+              {t("action." + status.action)}
             </Badge>
           )}
         </div>
@@ -157,7 +153,7 @@ export default function ListingDetail() {
       {isNew && analyzing && (
         <div className="flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50/40 px-4 py-2.5 text-xs text-indigo-700">
           <CheckCircle2 className="w-4 h-4" />
-          Saved. Satya is analyzing your listing now — this updates live.
+          {t("pd.savedAnalyzing")}
         </div>
       )}
 
@@ -167,7 +163,7 @@ export default function ListingDetail() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Return risk forecast
+                {t("pd.forecast")}
               </p>
               <div className="mt-1 flex items-baseline gap-2">
                 <span className="text-5xl font-extrabold text-slate-900">
@@ -193,13 +189,13 @@ export default function ListingDetail() {
                   className="mt-2 inline-block rounded-full px-2.5 py-1 text-[11px] font-bold"
                   style={{ background: band.bg, color: band.text }}
                 >
-                  {band.label}
+                  {t("band." + band.key)}
                 </span>
               )}
             </div>
             {analyzing && (
               <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-600">
-                <Loader2 className="w-4 h-4 animate-spin" /> Analyzing…
+                <Loader2 className="w-4 h-4 animate-spin" /> {t("common.analyzing")}
               </div>
             )}
           </div>
@@ -217,7 +213,7 @@ export default function ListingDetail() {
             />
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
-            Your catalog average is {benchmark}%. The marker shows where this listing sits against it.
+            {t("pd.avgLine", { avg: benchmark })}
           </p>
         </CardContent>
       </Card>
@@ -228,25 +224,21 @@ export default function ListingDetail() {
           {fix ? (
             <>
               <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                <Sparkles className="w-4 h-4 text-indigo-500" /> Highest-impact fix
+                <Sparkles className="w-4 h-4 text-indigo-500" /> {t("pd.highestFix")}
               </div>
               <RecommendationCard
-                field={FEATURE_LABEL[fix.feature] ?? fix.feature}
-                originalValue={currentValueFor(fix.feature, status)}
-                suggestedValue={suggestedValueFor(fix.feature)}
+                field={t("feature." + fix.feature)}
+                originalValue={t("value.cur." + fix.feature)}
+                suggestedValue={t("value.sug." + fix.feature)}
                 confidence={confLevel(status.confidence_tier)}
-                impactDescription={`Return risk drops from ${p}% to ${pct(fix.new_risk)}% — about ${Math.round(
-                  fix.delta * 100
-                )} points lower.`}
+                impactDescription={t("pd.expectedImpact", { from: p ?? 0, to: pct(fix.new_risk) ?? 0, pts: Math.round(fix.delta * 100) })}
                 onApply={() => onAccept(fix.feature)}
                 onDismiss={() => { }}
               />
               <ActionImpactCard
                 logisticsSaved={`~${Math.round(fix.delta * 100)}%`}
                 reductionRate={`${Math.round(fix.delta * 100)}%`}
-                explanation={`Applying this fix is predicted to cut this listing's return probability to ${pct(
-                  fix.new_risk
-                )}%. Satya measures the drop by re-scoring the improved listing, not by estimating.`}
+                explanation={t("pd.impactCardExplain", { to: pct(fix.new_risk) ?? 0 })}
               />
             </>
           ) : (
@@ -255,10 +247,8 @@ export default function ListingDetail() {
               <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50/50 p-4">
                 <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-bold text-slate-800">Ready to publish</p>
-                  <p className="text-xs text-slate-500">
-                    This listing passed Satya&apos;s audit — no high-impact fixes needed right now.
-                  </p>
+                  <p className="text-sm font-bold text-slate-800">{t("action.APPROVE")}</p>
+                  <p className="text-xs text-slate-500">{t("pd.readyDesc")}</p>
                 </div>
               </div>
             )
@@ -268,7 +258,7 @@ export default function ListingDetail() {
           {moreFixes.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                <Sparkles className="w-4 h-4 text-slate-400" /> More ways to reduce returns
+                <Sparkles className="w-4 h-4 text-slate-400" /> {t("pd.moreWays")}
               </div>
               {moreFixes.map((mf) => (
                 <div
@@ -277,11 +267,11 @@ export default function ListingDetail() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-800">
-                      {FEATURE_LABEL[mf.feature] ?? mf.feature}
+                      {t("feature." + mf.feature)}
                     </p>
-                    <p className="text-[12px] text-slate-500 mt-0.5">{mf.message}</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5">{t("fixmsg." + mf.feature)}</p>
                     <p className="text-[11px] text-slate-400 mt-1">
-                      Predicted: {p}% → {pct(mf.new_risk)}% · about {Math.round(mf.delta * 100)} pts lower
+                      {t("pd.predicted", { from: p ?? 0, to: pct(mf.new_risk) ?? 0, pts: Math.round(mf.delta * 100) })}
                     </p>
                   </div>
                   <Button
@@ -291,7 +281,7 @@ export default function ListingDetail() {
                     disabled={acting}
                     onClick={() => onAccept(mf.feature)}
                   >
-                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Apply"}
+                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t("pd.apply")}
                   </Button>
                 </div>
               ))}
@@ -302,7 +292,7 @@ export default function ListingDetail() {
           {explanation && (explanation.issue || explanation.fix) && (
             <div className="rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50/60 to-white p-4 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
-                <Wand2 className="w-4 h-4" /> Satya&apos;s read of your photo
+                <Wand2 className="w-4 h-4" /> {t("pd.photoRead")}
                 <Badge variant="ai" className="text-[9px] ml-1">AI</Badge>
               </div>
               {explanation.issue && (
@@ -320,7 +310,7 @@ export default function ListingDetail() {
           {clar && (
             <div className="rounded-xl border border-indigo-100 bg-indigo-50/10 p-4 space-y-3">
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-700">
-                <MessageCircleQuestion className="w-4 h-4" /> One quick question
+                <MessageCircleQuestion className="w-4 h-4" /> {t("new.oneQ")}
               </div>
               <p className="text-sm text-slate-700 leading-relaxed">{clar.question}</p>
               {isMismatch ? (
@@ -331,7 +321,7 @@ export default function ListingDetail() {
                     disabled={acting}
                     onClick={() => onAnswer(clar.attribute, clar.observed)}
                   >
-                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : `Use photo: ${clar.observed}`}
+                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t("pd.usePhoto", { v: String(clar.observed) })}
                   </Button>
                   <Button
                     size="sm"
@@ -339,13 +329,13 @@ export default function ListingDetail() {
                     disabled={acting}
                     onClick={() => onAnswer(clar.attribute, clar.stated)}
                   >
-                    Keep listing: {clar.stated}
+                    {t("pd.keepListing", { v: String(clar.stated) })}
                   </Button>
                 </div>
               ) : (
                 <div className="flex gap-2">
                   <Button size="sm" variant="ai" disabled={acting} onClick={() => onAnswer(clar.attribute, true)}>
-                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "I've added this"}
+                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t("pd.addedThis")}
                   </Button>
                 </div>
               )}
@@ -356,7 +346,7 @@ export default function ListingDetail() {
           {findings.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
-                <AlertTriangle className="w-4 h-4 text-amber-500" /> Photo vs listing checks
+                <AlertTriangle className="w-4 h-4 text-amber-500" /> {t("pd.photoChecks")}
               </div>
               {findings.map((f, i) => (
                 <div
@@ -365,15 +355,15 @@ export default function ListingDetail() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-800">
-                      {FINDING_LABEL[f.attribute] ?? f.attribute}: photo shows{" "}
-                      <span className="text-amber-700">{String(f.observed)}</span>, listing says{" "}
+                      {t("finding." + f.attribute)}: {t("pd.photoShows")}{" "}
+                      <span className="text-amber-700">{String(f.observed)}</span>, {t("pd.listingSays")}{" "}
                       <span className="text-slate-500">{String(f.stated)}</span>
                     </p>
                     <p className="text-[11px] text-slate-400 mt-0.5">
-                      Source: {findingSourceLabel(f.source)} · {Math.round((f.confidence ?? 0) * 100)}% confident
+                      {t("pd.sourceLine", { src: t("source." + (f.source === "ocr" ? "ocr" : f.source === "self_reported" ? "self_reported" : "photo")), conf: Math.round((f.confidence ?? 0) * 100) })}
                     </p>
                   </div>
-                  <Badge variant="warning" className="text-[9px] shrink-0">mismatch</Badge>
+                  <Badge variant="warning" className="text-[9px] shrink-0">{t("pd.mismatch")}</Badge>
                 </div>
               ))}
             </div>
@@ -383,7 +373,7 @@ export default function ListingDetail() {
           {fix && (
             <FindingCard
               severity={tier === "high" ? "high" : tier === "medium" ? "medium" : "low"}
-              title={`${FEATURE_LABEL[fix.feature] ?? fix.feature} is the biggest driver`}
+              title={t("pd.biggestDriver", { feature: t("feature." + fix.feature) })}
               description={fix.message}
             />
           )}
@@ -394,30 +384,22 @@ export default function ListingDetail() {
             score={health ?? 0}
             status={tier}
             alertsCount={alerts}
-            description={
-              analyzing
-                ? "Satya is scoring this listing against comparable products…"
-                : "Health is the inverse of forecast return risk, judged against similar listings."
-            }
+            description={analyzing ? t("pd.healthAnalyzing") : t("pd.healthDesc")}
           />
 
           <Card>
             <CardContent className="p-4 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-                <Info className="w-3.5 h-3.5 text-slate-400" /> How Satya judged this
+                <Info className="w-3.5 h-3.5 text-slate-400" /> {t("pd.howJudged")}
               </div>
-              <p className="text-[11px] text-slate-500 leading-relaxed">
-                The forecast comes from comparable listings in the same category, gender and fabric cohort. A fix
-                changes only how the listing is <em>presented</em> — the product&apos;s identity stays fixed, so the
-                predicted drop is what you actually get.
-              </p>
+              <p className="text-[11px] text-slate-500 leading-relaxed">{t("pd.howJudgedDesc")}</p>
             </CardContent>
           </Card>
 
           {tier === "high" && !analyzing && (
             <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50/40 p-3 text-xs text-red-700">
               <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>This listing is well above your catalog average. Applying the fix above helps most.</span>
+              <span>{t("pd.highWarn")}</span>
             </div>
           )}
         </div>
@@ -427,12 +409,13 @@ export default function ListingDetail() {
 }
 
 function BackLink() {
+  const t = useT();
   return (
     <Link
       href="/seller/products"
       className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-primary transition-colors"
     >
-      <ArrowLeft className="w-3.5 h-3.5" /> Back to catalog
+      <ArrowLeft className="w-3.5 h-3.5" /> {t("pd.back")}
     </Link>
   );
 }

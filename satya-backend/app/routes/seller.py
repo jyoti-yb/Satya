@@ -30,16 +30,20 @@ async def upload_image(files: list[UploadFile] = File(...), user=Depends(require
 
 @router.post("/listing/create")
 def create_listing(body: ListingIn, user=Depends(require_seller)):
+    data = body.model_dump()
+    lang = data.pop("lang", None) or user["lang"]          # seller's chosen language wins
     return analysis.save_and_enqueue(
-        body.sku_id, user["username"], body.model_dump(), lang=user["lang"], state="draft")
+        body.sku_id, user["username"], data, lang=lang, state="draft")
 
 
 @router.post("/listing/analyze")
 def analyze_listing(body: ListingIn, user=Depends(require_seller)):
     """Save (live) + enqueue. Returns immediately; poll /listing/{sku}/status or
     subscribe to /listing/{sku}/stream for the result."""
+    data = body.model_dump()
+    lang = data.pop("lang", None) or user["lang"]          # seller's chosen language wins
     return analysis.save_and_enqueue(
-        body.sku_id, user["username"], body.model_dump(), lang=user["lang"], state="live")
+        body.sku_id, user["username"], data, lang=lang, state="live")
 
 
 @router.get("/listing/{sku_id}/status")
@@ -55,7 +59,7 @@ def risk_sku(sku_id: str, user=Depends(require_seller)):
 
 @router.post("/recommendation/accept")
 def accept_recommendation(body: AcceptIn, user=Depends(require_seller)):
-    res = analysis.apply_fix(body.sku_id, body.feature, lang=user["lang"])
+    res = analysis.apply_fix(body.sku_id, body.feature, lang=(body.lang or user["lang"]))
     if res.get("known") is False:
         raise HTTPException(404, "unknown sku")
     return res
@@ -63,7 +67,7 @@ def accept_recommendation(body: AcceptIn, user=Depends(require_seller)):
 
 @router.post("/clarification/answer")
 def answer_clarification(body: AnswerIn, user=Depends(require_seller)):
-    res = analysis.answer_clarification(body.sku_id, body.attribute, body.value, lang=user["lang"])
+    res = analysis.answer_clarification(body.sku_id, body.attribute, body.value, lang=(body.lang or user["lang"]))
     if res.get("known") is False:
         raise HTTPException(404, "unknown sku")
     return res

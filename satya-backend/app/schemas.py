@@ -10,6 +10,7 @@ class LoginIn(BaseModel):
 
 class ListingIn(BaseModel):
     sku_id: str
+    lang: Optional[str] = None          # seller's chosen language; popped in the route, not an attribute
     category: str
     price: float
     title: Optional[str] = None
@@ -39,12 +40,14 @@ class ListingIn(BaseModel):
 class AcceptIn(BaseModel):
     sku_id: str
     feature: str
+    lang: Optional[str] = None
 
 
 class AnswerIn(BaseModel):
     sku_id: str
     attribute: str
     value: Any = True
+    lang: Optional[str] = None
 
 
 class ReturnIn(BaseModel):
@@ -73,3 +76,4 @@ class ChatIn(BaseModel):
     message: str
     history: list[ChatMsg] = []
     sku_id: Optional[str] = None
+    lang: Optional[str] = None          # seller's chosen UI language (overrides the seed default)

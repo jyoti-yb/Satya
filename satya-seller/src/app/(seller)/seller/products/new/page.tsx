@@ -16,10 +16,12 @@ import {
   CATEGORIES, PRODUCT_TYPES, GENDERS, FABRICS, FITS, PATTERNS,
   SLEEVES, NECKS, OCCASIONS, COLORS, titleCase,
 } from "@/lib/satya";
+import { useT } from "@/lib/i18n";
 
 function Select({ label, value, onChange, options, placeholder }: {
   label: string; value: string; onChange: (v: string) => void; options: string[]; placeholder?: string;
 }) {
+  const t = useT();
   return (
     <label className="space-y-1.5 block">
       <span className="text-xs font-semibold text-slate-600">{label}</span>
@@ -28,7 +30,7 @@ function Select({ label, value, onChange, options, placeholder }: {
         onChange={(e) => onChange(e.target.value)}
         className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
-        <option value="">{placeholder ?? "Select…"}</option>
+        <option value="">{placeholder ?? t("new.selectPh")}</option>
         {options.map((o) => (
           <option key={o} value={o}>{titleCase(o)}</option>
         ))}
@@ -60,15 +62,15 @@ function Toggle({ label, hint, checked, onChange }: {
   );
 }
 
-const CHECKS = [
-  { icon: Eye, text: "Photo colour vs your listing colour" },
-  { icon: ScanText, text: "Fabric & price printed on the image (OCR)" },
-  { icon: Camera, text: "Whether the photo matches the described fit" },
-  { icon: Gauge, text: "Return risk vs comparable listings in your cohort" },
-];
-
 export default function NewListing() {
   const { token, lang } = useAuth();
+  const t = useT();
+  const CHECKS = [
+    { icon: Eye, text: t("new.check.color") },
+    { icon: ScanText, text: t("new.check.ocr") },
+    { icon: Camera, text: t("new.check.fit") },
+    { icon: Gauge, text: t("new.check.cohort") },
+  ];
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const imgRef = useRef<HTMLInputElement>(null);
@@ -107,9 +109,9 @@ export default function NewListing() {
       const res = await transcribeVoice(token, file, lang);
       if (res.text) {
         set("description", `${f.description ? f.description + " " : ""}${res.text}`.trim());
-        setVoiceNote(`Transcribed via ${res.source}.`);
-      } else setVoiceNote("No speech detected (or transcription is not configured on the server).");
-    } catch { setVoiceNote("Could not transcribe the audio."); }
+        setVoiceNote(t("new.voiceTranscribed", { source: res.source }));
+      } else setVoiceNote(t("new.voiceNone"));
+    } catch { setVoiceNote(t("new.voiceErr")); }
     finally { setTranscribing(false); if (fileRef.current) fileRef.current.value = ""; }
   }
 
@@ -121,7 +123,7 @@ export default function NewListing() {
       const refs = await uploadImages(token, files);
       const added = refs.map((ref, i) => ({ ref, name: files[i]?.name ?? ref, url: files[i] ? URL.createObjectURL(files[i]) : "" }));
       setPhotos((prev) => [...prev, ...added]);
-    } catch { setError("Could not upload the image(s)."); }
+    } catch { setError(t("new.errUpload")); }
     finally { setUploading(false); if (imgRef.current) imgRef.current.value = ""; }
   }
 
@@ -149,10 +151,10 @@ export default function NewListing() {
     if (!token) return;
     setError(null); setBusy(true);
     try {
-      const res = await analyzeListing(token, derivedPayload());
+      const res = await analyzeListing(token, derivedPayload(), lang);
       router.push(`/seller/products/${encodeURIComponent(res.sku_id)}?new=1`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not submit the listing");
+      setError(e instanceof Error ? e.message : t("new.errSubmit"));
       setBusy(false);
     }
   }
@@ -165,12 +167,11 @@ export default function NewListing() {
       <div className="mb-6 rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-white p-5">
         <div className="flex items-center gap-2 text-indigo-700">
           <Wand2 className="w-4 h-4" />
-          <h1 className="text-lg font-extrabold tracking-tight text-slate-900">Analyze a new listing</h1>
+          <h1 className="text-lg font-extrabold tracking-tight text-slate-900">{t("new.headerTitle")}</h1>
         </div>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600">
-          Describe your product honestly and add your photos. Satya reads the photo and the text,
-          finds what will cause returns, and shows you the single fix that helps most —
-          <span className="font-semibold text-slate-800"> before you publish.</span>
+          {t("new.headerSub")}{" "}
+          <span className="font-semibold text-slate-800">{t("new.headerSubBold")}</span>
         </p>
       </div>
 
@@ -179,33 +180,33 @@ export default function NewListing() {
           {/* THE PRODUCT */}
           <Card>
             <CardContent className="p-5 space-y-4">
-              <h3 className="text-sm font-bold text-slate-800">The product</h3>
+              <h3 className="text-sm font-bold text-slate-800">{t("new.product")}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <label className="space-y-1.5 block sm:col-span-2">
-                  <span className="text-xs font-semibold text-slate-600">Title</span>
+                  <span className="text-xs font-semibold text-slate-600">{t("new.title")}</span>
                   <Input value={f.title} onChange={(e) => set("title", e.target.value)}
-                    placeholder="e.g. Navy blue cotton anarkali kurti for women" />
+                    placeholder={t("new.titlePh")} />
                 </label>
                 <label className="space-y-1.5 block sm:col-span-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-slate-600">Description</span>
+                    <span className="text-xs font-semibold text-slate-600">{t("new.desc")}</span>
                     <button type="button" onClick={() => fileRef.current?.click()} disabled={transcribing}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-700 disabled:opacity-50">
                       {transcribing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mic className="w-3.5 h-3.5" />}
-                      Add voice note
+                      {t("new.voiceNote")}
                     </button>
                     <input ref={fileRef} type="file" accept="audio/*" hidden onChange={onVoice} />
                   </div>
                   <textarea value={f.description} onChange={(e) => set("description", e.target.value)} rows={3}
-                    placeholder="Speak or type details buyers care about — fabric feel, fit, occasion…"
+                    placeholder={t("new.descPh")}
                     className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
                   {voiceNote && <p className="text-[10px] text-indigo-500">{voiceNote}</p>}
                 </label>
-                <Select label="Category" value={f.category} onChange={onCategory} options={CATEGORIES} />
-                <Select label="Product type" value={f.product_type ?? ""} onChange={(v) => set("product_type", v)} options={PRODUCT_TYPES[f.category] ?? []} />
-                <Select label="Gender" value={f.gender ?? ""} onChange={(v) => set("gender", v)} options={["women", "men", "unisex", "kids"]} />
+                <Select label={t("new.category")} value={f.category} onChange={onCategory} options={CATEGORIES} />
+                <Select label={t("new.productType")} value={f.product_type ?? ""} onChange={(v) => set("product_type", v)} options={PRODUCT_TYPES[f.category] ?? []} />
+                <Select label={t("new.gender")} value={f.gender ?? ""} onChange={(v) => set("gender", v)} options={["women", "men", "unisex", "kids"]} />
                 <label className="space-y-1.5 block">
-                  <span className="text-xs font-semibold text-slate-600">Price (₹)</span>
+                  <span className="text-xs font-semibold text-slate-600">{t("new.price")}</span>
                   <Input type="number" value={f.price} onChange={(e) => set("price", Number(e.target.value))} min={1} />
                 </label>
               </div>
@@ -216,11 +217,8 @@ export default function NewListing() {
           <Card>
             <CardContent className="p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-800">Product photos</h3>
-                <p className="text-[11px] text-slate-400">
-                  Satya reads the photo — it becomes part of the product&apos;s identity, and it&apos;s checked
-                  against your text (colour, fabric, price on the image) to catch mismatches before buyers do.
-                </p>
+                <h3 className="text-sm font-bold text-slate-800">{t("new.photos")}</h3>
+                <p className="text-[11px] text-slate-400">{t("new.photosDesc")}</p>
               </div>
               <div className="flex flex-wrap gap-3">
                 {photos.map((p) => (
@@ -236,7 +234,7 @@ export default function NewListing() {
                 <button type="button" onClick={() => imgRef.current?.click()} disabled={uploading}
                   className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-indigo-300 hover:text-indigo-500 disabled:opacity-50">
                   {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                  <span className="text-[10px] font-semibold">{uploading ? "Uploading" : "Add photo"}</span>
+                  <span className="text-[10px] font-semibold">{uploading ? t("new.uploading") : t("new.addPhoto")}</span>
                 </button>
                 <input ref={imgRef} type="file" accept="image/*" multiple hidden onChange={onImages} />
               </div>
@@ -247,20 +245,17 @@ export default function NewListing() {
           <Card>
             <CardContent className="p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-800">What it is</h3>
-                <p className="text-[11px] text-slate-400">
-                  These describe the product itself — Satya uses them to compare you against genuinely
-                  similar listings. They stay fixed when you improve the listing.
-                </p>
+                <h3 className="text-sm font-bold text-slate-800">{t("new.whatItIs")}</h3>
+                <p className="text-[11px] text-slate-400">{t("new.whatItIsDesc")}</p>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <Select label="Fabric" value={f.fabric ?? ""} onChange={(v) => set("fabric", v)} options={FABRICS} />
-                <Select label="Fit" value={f.fit ?? ""} onChange={(v) => set("fit", v)} options={FITS} />
-                <Select label="Pattern" value={f.pattern ?? ""} onChange={(v) => set("pattern", v)} options={PATTERNS} />
-                <Select label="Sleeve" value={f.sleeve ?? ""} onChange={(v) => set("sleeve", v)} options={SLEEVES} />
-                <Select label="Neck" value={f.neck ?? ""} onChange={(v) => set("neck", v)} options={NECKS} />
-                <Select label="Occasion" value={f.occasion ?? ""} onChange={(v) => set("occasion", v)} options={OCCASIONS} />
-                <Select label="Primary colour" value={f.primary_color ?? ""} onChange={(v) => set("primary_color", v)} options={COLORS} />
+                <Select label={t("new.fabric")} value={f.fabric ?? ""} onChange={(v) => set("fabric", v)} options={FABRICS} />
+                <Select label={t("new.fit")} value={f.fit ?? ""} onChange={(v) => set("fit", v)} options={FITS} />
+                <Select label={t("new.pattern")} value={f.pattern ?? ""} onChange={(v) => set("pattern", v)} options={PATTERNS} />
+                <Select label={t("new.sleeve")} value={f.sleeve ?? ""} onChange={(v) => set("sleeve", v)} options={SLEEVES} />
+                <Select label={t("new.neck")} value={f.neck ?? ""} onChange={(v) => set("neck", v)} options={NECKS} />
+                <Select label={t("new.occasion")} value={f.occasion ?? ""} onChange={(v) => set("occasion", v)} options={OCCASIONS} />
+                <Select label={t("new.primaryColour")} value={f.primary_color ?? ""} onChange={(v) => set("primary_color", v)} options={COLORS} />
               </div>
             </CardContent>
           </Card>
@@ -273,11 +268,11 @@ export default function NewListing() {
             <CardContent className="p-5 space-y-3">
               <div className="flex items-center gap-1.5 text-indigo-700">
                 <Ruler className="w-4 h-4" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">One quick question</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider">{t("new.oneQ")}</h3>
               </div>
               <Toggle
-                label="I've added a complete size chart"
-                hint="Exact measurements (not just S/M/L) are the single biggest lever on fit-related returns — and only you know if it's there."
+                label={t("new.sizeToggle")}
+                hint={t("new.sizeHint")}
                 checked={!!f.size_chart_complete}
                 onChange={(v) => set("size_chart_complete", v)}
               />
@@ -289,11 +284,9 @@ export default function NewListing() {
             <CardContent className="p-5 space-y-3">
               <div className="flex items-center gap-1.5 text-slate-800">
                 <Sparkles className="w-4 h-4 text-indigo-500" />
-                <h3 className="text-xs font-bold uppercase tracking-wider">What Satya will check</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider">{t("new.whatCheck")}</h3>
               </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                You don&apos;t set these — Satya detects them from your photo and text after you run the analysis.
-              </p>
+              <p className="text-[11px] text-slate-400 leading-relaxed">{t("new.whatCheckDesc")}</p>
               <ul className="space-y-2">
                 {CHECKS.map((c) => (
                   <li key={c.text} className="flex items-start gap-2 text-xs text-slate-600">
@@ -310,25 +303,22 @@ export default function NewListing() {
             <button type="button" onClick={() => setDemoOpen((v) => !v)}
               className="flex w-full items-center justify-between px-4 py-2.5 text-left">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700">
-                <FlaskConical className="w-3.5 h-3.5" /> Demo controls (for judging)
+                <FlaskConical className="w-3.5 h-3.5" /> {t("new.demo")}
               </span>
               <ChevronDown className={cn("w-4 h-4 text-amber-500 transition-transform", demoOpen && "rotate-180")} />
             </button>
             {demoOpen && (
               <div className="space-y-2.5 px-4 pb-4">
-                <p className="text-[10px] text-amber-700/80 leading-relaxed">
-                  Normally Satya detects photo mismatches from the real image. Without the vision models
-                  running, force a mismatch here to demo the flow.
-                </p>
+                <p className="text-[10px] text-amber-700/80 leading-relaxed">{t("new.demoDesc")}</p>
                 <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
                   <input type="checkbox" checked={demo.on} onChange={(e) => setDemo((d) => ({ ...d, on: e.target.checked }))} />
-                  Simulate photo checks
+                  {t("new.demoSimulate")}
                 </label>
                 {demo.on && (
                   <div className="space-y-2">
-                    <Toggle label="Photo matches stated colour" hint="Off = photo colour disagrees with your listing."
+                    <Toggle label={t("new.demoColor")} hint={t("new.demoColorHint")}
                       checked={demo.photo_color_match === 1} onChange={(v) => setDemo((d) => ({ ...d, photo_color_match: v ? 1 : 0 }))} />
-                    <Toggle label="Photo matches stated fit" hint="Off = photo fit disagrees with your listing."
+                    <Toggle label={t("new.demoFit")} hint={t("new.demoFitHint")}
                       checked={demo.photo_fit_match === 1} onChange={(v) => setDemo((d) => ({ ...d, photo_fit_match: v ? 1 : 0 }))} />
                   </div>
                 )}
@@ -345,12 +335,10 @@ export default function NewListing() {
 
           <Button className="w-full gap-1.5" disabled={!canSubmit || busy} onClick={submit}>
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-            {busy ? "Sending…" : "Run Satya analysis"}
+            {busy ? t("new.sending") : t("new.run")}
           </Button>
           <p className="text-center text-[10px] text-slate-400 -mt-3">
-            {!canSubmit
-              ? "Add a product title to enable the analysis."
-              : "Saves instantly. The forecast lands a moment later on the next screen."}
+            {!canSubmit ? t("new.needTitle") : t("new.savesInstantly")}
           </p>
         </div>
       </div>

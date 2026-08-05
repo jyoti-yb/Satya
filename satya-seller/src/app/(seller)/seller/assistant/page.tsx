@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { chat, createTicket, type ChatReply, type SuggestedTicket } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 type Msg = {
   role: "user" | "assistant";
@@ -30,18 +31,13 @@ type Msg = {
 
 const SPEECH_LANG: Record<string, string> = { en: "en-IN", hi: "hi-IN", ta: "ta-IN", te: "te-IN" };
 
-const STARTERS = [
-  "How do I lower my return risk?",
-  "Why do my listings get returned?",
-  "What does a Red band mean?",
-];
-
 export default function Assistant() {
   const { token, lang, name } = useAuth();
+  const t = useT();
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       role: "assistant",
-      content: `Hi ${name ?? "there"}! I'm your Satya assistant. Ask me about your listings, your return-risk scores, or how to improve them. I can also raise a support ticket if something's not working.`,
+      content: t("asst.greeting", { name: name ?? "there" }),
     },
   ]);
   const [input, setInput] = useState("");
@@ -74,7 +70,7 @@ export default function Assistant() {
     setMsgs((prev) => [...prev, { role: "user", content: message }]);
     setBusy(true);
     try {
-      const r: ChatReply = await chat(token, message, history);
+      const r: ChatReply = await chat(token, message, history, null, lang);
       setMsgs((prev) => [
         ...prev,
         {
@@ -88,7 +84,7 @@ export default function Assistant() {
     } catch {
       setMsgs((prev) => [
         ...prev,
-        { role: "assistant", content: "Sorry — I couldn't reach the assistant just now." },
+        { role: "assistant", content: t("asst.error") },
       ]);
     } finally {
       setBusy(false);
@@ -142,8 +138,8 @@ export default function Assistant() {
   return (
     <div className="flex-1 flex flex-col h-[calc(100vh-8rem)]">
       <PageHeader
-        title="Satya assistant"
-        description="Grounded in your catalogue and how Satya works. It won't guess — if it can't help, it'll raise a ticket."
+        title={t("asst.title")}
+        description={t("asst.subtitle")}
       />
 
       <div
@@ -158,13 +154,13 @@ export default function Assistant() {
                 m.role === "user"
                   ? "bg-primary text-white rounded-br-sm"
                   : m.blocked
-                  ? "bg-amber-50 border border-amber-200 text-amber-900 rounded-bl-sm"
-                  : "bg-white border border-slate-200 text-slate-700 rounded-bl-sm"
+                    ? "bg-amber-50 border border-amber-200 text-amber-900 rounded-bl-sm"
+                    : "bg-white border border-slate-200 text-slate-700 rounded-bl-sm"
               )}
             >
               {m.role === "assistant" && m.blocked && (
                 <div className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-amber-600">
-                  <ShieldAlert className="w-3 h-3" /> {m.blocked === "safety" ? "Blocked" : "Out of scope"}
+                  <ShieldAlert className="w-3 h-3" /> {m.blocked === "safety" ? t("asst.blocked") : t("asst.outOfScope")}
                 </div>
               )}
               <p>{m.content}</p>
@@ -174,28 +170,28 @@ export default function Assistant() {
                   onClick={() => speak(m.content)}
                   className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-primary"
                 >
-                  <Volume2 className="w-3 h-3" /> Listen
+                  <Volume2 className="w-3 h-3" /> {t("asst.listen")}
                 </button>
               )}
 
               {m.suggested && (
                 <div className="mt-2 rounded-lg border border-indigo-100 bg-indigo-50/50 p-2.5">
-                  <p className="text-[11px] font-semibold text-indigo-700">Raise this as a support ticket?</p>
+                  <p className="text-[11px] font-semibold text-indigo-700">{t("asst.raisePrompt")}</p>
                   <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{m.suggested.title}</p>
                   <div className="mt-1.5 flex items-center gap-2">
                     <Badge variant="ai" className="text-[9px]">{m.suggested.category}</Badge>
                     <Badge variant="warning" className="text-[9px]">{m.suggested.severity}</Badge>
                     <Button size="sm" variant="ai" className="ml-auto h-6 text-[11px]" disabled={busy}
                       onClick={() => raise(i, m.suggested!)}>
-                      <LifeBuoy className="w-3 h-3 mr-1" /> Raise ticket
+                      <LifeBuoy className="w-3 h-3 mr-1" /> {t("asst.raiseTicket")}
                     </Button>
                   </div>
                 </div>
               )}
               {m.raised && (
                 <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-green-700">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Ticket #{m.raised} raised —{" "}
-                  <Link href="/seller/support" className="underline">track it in Support</Link>
+                  <CheckCircle2 className="w-3.5 h-3.5" /> {t("asst.ticketRaised", { id: m.raised })}{" "}
+                  <Link href="/seller/support" className="underline">{t("asst.trackSupport")}</Link>
                 </div>
               )}
             </div>
@@ -203,12 +199,12 @@ export default function Assistant() {
         ))}
         {busy && (
           <div className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" /> thinking…
+            <Loader2 className="w-3.5 h-3.5 animate-spin" /> {t("asst.thinking")}
           </div>
         )}
         {msgs.length <= 1 && (
           <div className="flex flex-wrap gap-2 pt-2">
-            {STARTERS.map((s) => (
+            {[t("asst.starter1"), t("asst.starter2"), t("asst.starter3")].map((s) => (
               <button key={s} onClick={() => send(s)}
                 className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 hover:border-primary hover:text-primary">
                 {s}
@@ -221,7 +217,7 @@ export default function Assistant() {
       <div className="mt-3 flex items-center gap-2">
         <button
           onClick={toggleRecording}
-          title={recording ? "Stop recording" : "Speak"}
+          title={recording ? t("asst.stopRec") : t("asst.speak")}
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors",
             recording ? "border-red-300 bg-red-50 text-red-600 animate-pulse" : "border-slate-200 text-slate-500 hover:text-primary"
@@ -233,12 +229,12 @@ export default function Assistant() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send(input)}
-          placeholder="Ask about your listings, scores, or a problem you're facing…"
+          placeholder={t("asst.placeholder")}
           className="flex h-10 flex-1 rounded-full border border-input bg-white px-4 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         />
         <button
           onClick={() => setAutoSpeak((v) => !v)}
-          title="Speak replies aloud"
+          title={t("asst.speakReplies")}
           className={cn(
             "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors",
             autoSpeak ? "border-indigo-300 bg-indigo-50 text-indigo-600" : "border-slate-200 text-slate-400 hover:text-primary"
@@ -251,7 +247,7 @@ export default function Assistant() {
         </Button>
       </div>
       <p className="mt-2 text-center text-[10px] text-slate-400">
-        <Sparkles className="inline w-3 h-3" /> Answers are grounded in your catalogue + how Satya works. It won&apos;t invent policies.
+        <Sparkles className="inline w-3 h-3" /> {t("asst.footer")}
       </p>
     </div>
   );

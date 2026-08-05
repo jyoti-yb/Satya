@@ -13,7 +13,8 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { catalogHealth, type CatalogListing } from "@/lib/api";
-import { pct, tierOf, titleCase, ACTION_LABEL } from "@/lib/satya";
+import { pct, tierOf, titleCase } from "@/lib/satya";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const barColor = (t: string) =>
@@ -21,6 +22,7 @@ const barColor = (t: string) =>
 
 export default function SellerProducts() {
   const { token } = useAuth();
+  const tr = useT();
   const router = useRouter();
   const [rows, setRows] = useState<CatalogListing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,11 +40,11 @@ export default function SellerProducts() {
     const needle = q.trim().toLowerCase();
     const list = needle
       ? rows.filter(
-          (r) =>
-            r.title.toLowerCase().includes(needle) ||
-            r.category.toLowerCase().includes(needle) ||
-            r.sku_id.toLowerCase().includes(needle)
-        )
+        (r) =>
+          r.title.toLowerCase().includes(needle) ||
+          r.category.toLowerCase().includes(needle) ||
+          r.sku_id.toLowerCase().includes(needle)
+      )
       : rows;
     return [...list].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   }, [rows, q]);
@@ -50,12 +52,12 @@ export default function SellerProducts() {
   return (
     <div className="flex-1">
       <PageHeader
-        title="Catalog"
-        description="Every listing with its Satya return-risk forecast and open action."
+        title={tr("cat.title")}
+        description={tr("cat.subtitle")}
         actions={
           <Link href="/seller/products/new">
             <Button className="gap-1.5">
-              <Plus className="w-4 h-4" /> Analyze new listing
+              <Plus className="w-4 h-4" /> {tr("dash.analyzeNew")}
             </Button>
           </Link>
         }
@@ -65,7 +67,7 @@ export default function SellerProducts() {
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search title, category or SKU"
+              placeholder={tr("cat.searchPh")}
               className="pl-9"
             />
           </div>
@@ -79,17 +81,17 @@ export default function SellerProducts() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Package}
-          title={q ? "No matches" : "No listings yet"}
-          description={q ? "Try a different search." : "Add a product to get its return-risk forecast."}
-          action={q ? undefined : { label: "Analyze a listing", onClick: () => router.push("/seller/products/new") }}
+          title={q ? tr("cat.noMatch") : tr("cat.noneTitle")}
+          description={q ? tr("cat.tryDiff") : tr("cat.noneDesc")}
+          action={q ? undefined : { label: tr("cat.analyzeOne"), onClick: () => router.push("/seller/products/new") }}
         />
       ) : (
         <Card className="overflow-hidden">
           <div className="hidden md:grid grid-cols-12 gap-3 border-b border-slate-100 px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            <div className="col-span-5">Listing</div>
-            <div className="col-span-3">Return risk</div>
-            <div className="col-span-3">Action</div>
-            <div className="col-span-1 text-right">Tier</div>
+            <div className="col-span-5">{tr("cat.col.listing")}</div>
+            <div className="col-span-3">{tr("cat.col.risk")}</div>
+            <div className="col-span-3">{tr("cat.col.action")}</div>
+            <div className="col-span-1 text-right">{tr("cat.col.tier")}</div>
           </div>
           <ul className="divide-y divide-slate-100">
             {filtered.map((l) => {
@@ -106,7 +108,7 @@ export default function SellerProducts() {
                       <p className="text-[11px] text-slate-400">
                         {titleCase(l.category)} · {l.sku_id}
                         {l.return_count > 0 && (
-                          <span className="ml-2 text-red-500 font-semibold">{l.return_count} returned</span>
+                          <span className="ml-2 text-red-500 font-semibold">{l.return_count} {tr("cat.returned")}</span>
                         )}
                       </p>
                     </div>
@@ -133,10 +135,10 @@ export default function SellerProducts() {
                           variant={l.action === "APPROVE" ? "success" : l.action === "ASK_CLARIFICATION" ? "ai" : "warning"}
                           className="text-[9px]"
                         >
-                          {ACTION_LABEL[l.action] ?? l.action}
+                          {tr("action." + l.action)}
                         </Badge>
                       ) : (
-                        <span className="text-[11px] text-slate-400">Analyzing…</span>
+                        <span className="text-[11px] text-slate-400">{tr("common.analyzing")}</span>
                       )}
                     </div>
                     <div className="col-span-12 md:col-span-1 flex md:justify-end">

@@ -17,6 +17,7 @@ import {
   LifeBuoy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 interface LeftSidebarProps {
   isCollapsed: boolean;
@@ -38,15 +39,16 @@ export default function LeftSidebar({
   role,
 }: LeftSidebarProps) {
   const pathname = usePathname();
+  const t = useT();
 
   // Define navigation lists for each role
   const navItems: Record<typeof role, NavItem[]> = {
     seller: [
-      { label: "Dashboard", href: "/seller", icon: LayoutDashboard },
-      { label: "Catalog", href: "/seller/products", icon: Package },
-      { label: "Analyze new listing", href: "/seller/products/new", icon: Sparkles, isAi: true },
-      { label: "Assistant", href: "/seller/assistant", icon: MessageCircle, isAi: true },
-      { label: "Support", href: "/seller/support", icon: LifeBuoy },
+      { label: t("nav.dashboard"), href: "/seller", icon: LayoutDashboard },
+      { label: t("nav.catalog"), href: "/seller/products", icon: Package },
+      { label: t("nav.analyze"), href: "/seller/products/new", icon: Sparkles, isAi: true },
+      { label: t("nav.assistant"), href: "/seller/assistant", icon: MessageCircle, isAi: true },
+      { label: t("nav.support"), href: "/seller/support", icon: LifeBuoy },
     ],
     admin: [
       { label: "Dashboard", href: "/admin", icon: BarChart3 },
@@ -93,8 +95,8 @@ export default function LeftSidebar({
                     ? "bg-indigo-600 text-white shadow-xs shadow-indigo-500/20"
                     : "bg-primary text-white shadow-xs shadow-primary/20"
                   : item.isAi
-                  ? "text-indigo-300 hover:bg-slate-800 hover:text-white"
-                  : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                    ? "text-indigo-300 hover:bg-slate-800 hover:text-white"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
               )}
             >
               <Icon
@@ -103,11 +105,11 @@ export default function LeftSidebar({
                   isActive
                     ? "text-white"
                     : item.isAi
-                    ? "text-indigo-400"
-                    : "text-slate-400"
+                      ? "text-indigo-400"
+                      : "text-slate-400"
                 )}
               />
-              
+
               {!isCollapsed && (
                 <span className="flex-1 truncate">{item.label}</span>
               )}

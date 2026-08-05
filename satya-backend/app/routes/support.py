@@ -44,5 +44,5 @@ def chat_endpoint(body: ChatIn, user=Depends(require_seller)):
     return chat.answer(
         user["username"], body.message,
         history=[m.model_dump() for m in body.history],
-        lang=user.get("lang", "en"), sku_id=body.sku_id,
+        lang=(body.lang or user.get("lang", "en")), sku_id=body.sku_id,
     )

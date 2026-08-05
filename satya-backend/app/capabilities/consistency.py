@@ -7,18 +7,23 @@ input (grounds photo_text_color_match, previously mocked) and a clarification tr
 never identity, so it stays out of the embedding.
 
 Backends:
+  * groq (Path A, hosted vision): one structured Llama-4-Scout call per image reads colour,
+    pattern, and a photo-vs-text FIT judgement — grounding photo_text_color_match AND
+    photo_text_fit_match, plus colour/pattern findings. No local model/torch.
   * fashion_siglip: real zero-shot. Embed the image once; for each verifiable attribute,
     embed candidate phrases and softmax the image·text similarities to read the most
     likely value + confidence, then compare to what the seller stated.
   * local_multimodal / offline: read a planted ground truth from the image bytes
     (b"SATYA_GT:{json}\\n") so the whole mismatch->clarify->correct loop is testable
     without the model. No marker -> can't observe -> fall back to self-reported.
-  * text-only / no image: self-reported flags (backward compatible).
+  * photo present but no backend: self-reported flags (backward compatible).
+  * NO photo at all: UNVERIFIED — colour and fit both read as 0 (risk), since we can't give
+    a listing credit for a photo it never uploaded.
 
-Verified attributes are visually robust only: COLOR (feeds photo_text_color_match) and
-PATTERN (finding only). FIT stays self-reported (deferred to the Phase 4 vision LLM).
-Observations are cached by image ref, so a photo is read at most once — and re-analysis
-after a fix reuses the cached observation (no repeat vision call).
+Verified attributes: COLOR (feeds photo_text_color_match) and PATTERN (finding). FIT feeds
+photo_text_fit_match on the groq path (siglip/planted leave it self-reported). Observations
+are cached by image ref, so a photo is read at most once — and re-analysis after a fix
+reuses the cached observation (no repeat vision call).
 """
 from __future__ import annotations
 import json
@@ -40,7 +45,13 @@ def _softmax(x: np.ndarray) -> np.ndarray:
     return e / e.sum()
 
 
-def _self_reported(attributes: dict) -> dict:
+def _self_reported(attributes: dict, has_image: bool = True) -> dict:
+    # No photo at all -> we cannot verify colour or fit, so we do NOT give the listing the
+    # benefit of the doubt: both checks read as UNVERIFIED (0), which the risk model treats
+    # as risk (photo↔fit and photo↔colour are its heaviest features). A listing with a photo
+    # but no vision backend stays benign (1) for backward compatibility.
+    if not has_image:
+        return {"color_match": 0, "fit_match": 0, "findings": [], "source": "no_photo"}
     return {"color_match": int(attributes.get("photo_color_match", 1)),
             "fit_match": int(attributes.get("photo_fit_match", 1)),
             "findings": [], "source": "self_reported"}
@@ -82,17 +93,46 @@ def _observe_planted(ref: str) -> dict | None:
             "pattern": _norm(gt.get("pattern")), "pattern_conf": 1.0}
 
 
-def _observe(ref: str, category: str) -> dict | None:
+def _observe_vlm(ref: str, category: str, attributes: dict) -> dict | None:
+    """Groq hosted-vision read (Path A): one structured call reads colour, pattern and a
+    fit-consistency judgement against the listing text. No local model/torch."""
+    from ..adapters import vision_llm
+    listing_text = " ".join(
+        str(attributes.get(k) or "") for k in ("title", "description", "product_type")
+    ).strip()
+    r = vision_llm.read_attributes(images.load(ref), config.COLORS, config.PATTERNS,
+                                   config.CATEGORIES, listing_text, category)
+    color = _norm(r.get("color"))
+    pattern = _norm(r.get("pattern"))
+    garment = _norm(r.get("garment_type"))
+    return {
+        "garment": "" if garment in ("", "unknown") else garment,
+        "garment_conf": float(r.get("garment_confidence") or 0),
+        "color": "" if color in ("", "unknown") else color,
+        "color_conf": float(r.get("color_confidence") or 0),
+        "pattern": "" if pattern in ("", "unknown") else pattern,
+        "pattern_conf": float(r.get("pattern_confidence") or 0),
+        "fit_match": 1 if bool(r.get("fit_consistent", True)) else 0,
+        "fit_conf": float(r.get("fit_confidence") or 0),
+    }
+
+
+def _observe(ref: str, category: str, attributes: dict | None = None) -> dict | None:
     if ref in _obs_cache:
         return _obs_cache[ref]
     if not images.exists(ref):
         return None
-    if settings.embed_backend == "fashion_siglip":
-        obs = _observe_siglip(ref, category)
-    elif settings.embed_backend == "local_multimodal":
-        obs = _observe_planted(ref)
-    else:
-        obs = None
+    try:
+        if settings.embed_backend == "fashion_siglip":
+            obs = _observe_siglip(ref, category)
+        elif settings.embed_backend == "local_multimodal":
+            obs = _observe_planted(ref)
+        elif settings.vision_llm_backend == "groq":
+            obs = _observe_vlm(ref, category, attributes or {})
+        else:
+            obs = None
+    except Exception:
+        obs = None                       # any vision failure -> fall back to self-reported
     if obs is not None:
         _obs_cache[ref] = obs
     return obs
@@ -100,35 +140,61 @@ def _observe(ref: str, category: str) -> dict | None:
 
 # --------------------------------------------------------------------------- verify
 def verify(image_refs: list[str] | None, attributes: dict) -> dict:
-    if settings.embed_backend not in _MULTIMODAL or not image_refs:
-        return _self_reported(attributes)
+    if not image_refs:                                        # no photo -> unverified -> risky
+        return _self_reported(attributes, has_image=False)
+    vision_on = settings.embed_backend in _MULTIMODAL or settings.vision_llm_backend == "groq"
+    if not vision_on:                                         # photo present, no backend -> benign
+        return _self_reported(attributes, has_image=True)
 
     category = _norm(attributes.get("category"))
     obs = None
     for ref in image_refs:                       # primary image = first observable one
-        obs = _observe(ref, category)
+        obs = _observe(ref, category, attributes)
         if obs is not None:
             break
     if obs is None:
-        return _self_reported(attributes)
+        return _self_reported(attributes, has_image=True)
 
+    obs_source = "vision_llm" if settings.vision_llm_backend == "groq" \
+        and settings.embed_backend not in _MULTIMODAL else settings.embed_backend
     findings, color_match = [], 1
+
+    # CATEGORY first: a wrong garment (saree photo on a kurti listing) is the most
+    # consequential mismatch. When the photo confidently shows a different garment than the
+    # listed category, the photo does NOT represent this product — so both photo checks fail
+    # (risk spikes via the model's heaviest features) and we raise a top-priority clarification.
+    stated_category = _norm(attributes.get("category"))
+    if stated_category and obs.get("garment") and obs.get("garment_conf", 0) >= config.VERIFY_CONF_MIN \
+            and obs["garment"] != stated_category:
+        findings.append({"attribute": "category", "stated": stated_category,
+                         "observed": obs["garment"], "confidence": round(obs["garment_conf"], 3),
+                         "source": obs_source})
+        return {"color_match": 0, "fit_match": 0, "findings": findings, "source": obs_source}
+
     stated_color = _norm(attributes.get("primary_color"))
     if stated_color and obs.get("color") and obs["color_conf"] >= config.VERIFY_CONF_MIN \
             and obs["color"] != stated_color:
         color_match = 0
         findings.append({"attribute": "primary_color", "stated": stated_color,
-                         "observed": obs["color"], "confidence": round(obs["color_conf"], 3)})
+                         "observed": obs["color"], "confidence": round(obs["color_conf"], 3),
+                         "source": obs_source})
 
     stated_pattern = _norm(attributes.get("pattern"))
     if stated_pattern and obs.get("pattern") and obs["pattern_conf"] >= config.VERIFY_CONF_MIN \
             and obs["pattern"] != stated_pattern:
         findings.append({"attribute": "pattern", "stated": stated_pattern,
-                         "observed": obs["pattern"], "confidence": round(obs["pattern_conf"], 3)})
+                         "observed": obs["pattern"], "confidence": round(obs["pattern_conf"], 3),
+                         "source": obs_source})
 
-    return {"color_match": color_match,
-            "fit_match": int(attributes.get("photo_fit_match", 1)),
-            "findings": findings, "source": settings.embed_backend}
+    # FIT: the Groq read judges photo-vs-text fit and grounds photo_text_fit_match (a top risk
+    # feature). siglip/planted don't observe fit, so it stays self-reported there.
+    if "fit_match" in obs and obs.get("fit_conf", 0) >= config.VERIFY_CONF_MIN:
+        fit_match = int(obs["fit_match"])
+    else:
+        fit_match = int(attributes.get("photo_fit_match", 1))
+
+    return {"color_match": color_match, "fit_match": fit_match,
+            "findings": findings, "source": obs_source}
 
 
 def invalidate(image_refs: list[str] | None) -> None:

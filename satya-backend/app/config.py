@@ -162,6 +162,12 @@ VERIFY_PATTERN_PROMPT = "a photo of a {v} {cat}"
 
 # localized "your photo shows X but the listing says Y — which is right?" clarification
 MISMATCH_QUESTION = {
+    "category": {
+        "en": "Your photo looks like a {observed}, but this listing is a {stated}. Which is correct?",
+        "hi": "Aapki photo {observed} lagti hai, par listing {stated} ki hai. Sahi kya hai?",
+        "ta": "\u0b89\u0b99\u0bcd\u0b95\u0bb3\u0bcd \u0baa\u0b9f\u0bae\u0bcd {observed} \u0baa\u0bcb\u0bb2\u0bcd \u0b89\u0bb3\u0bcd\u0bb3\u0ba4\u0bc1, \u0b86\u0ba9\u0bbe\u0bb2\u0bcd listing {stated}. \u0b8e\u0ba4\u0bc1 \u0b9a\u0bb0\u0bbf?",
+        "te": "\u0c2e\u0c40 \u0c2b\u0c4b\u0c1f\u0c4b {observed} \u0c32\u0c3e \u0c15\u0c28\u0c3f\u0c2a\u0c3f\u0c38\u0c4d\u0c24\u0c4b\u0c02\u0c26\u0c3f, \u0c15\u0c3e\u0c28\u0c40 listing {stated}. \u0c0f\u0c26\u0c3f \u0c38\u0c30\u0c3f\u0c2f\u0c48\u0c28\u0c26\u0c3f?",
+    },
     "primary_color": {
         "en": "Your photo looks {observed}, but the listing says {stated}. Which is correct?",
         "hi": "Aapki photo {observed} dikhti hai, par listing me {stated} likha hai. Sahi kya hai?",
