@@ -129,16 +129,16 @@ export default function NewListing() {
     setPhotos((prev) => prev.filter((p) => p.ref !== ref));
   }
 
-  // Derive the quality/disclosure signals from what the seller actually entered, instead of
-  // asking them to self-report. Photo↔text matches default to "assume fine"; the real image
-  // checks override them server-side once a photo is analysed. Demo mode can force a mismatch.
+  // Disclosure quality (fabric_stated, color_specificity) is derived server-side from the
+  // seller's own copy — see the backend's ml/text_signals.py — so we deliberately do NOT
+  // send it from here. That keeps identity (the fabric/colour the seller picked) separate
+  // from disclosure quality (whether they actually named it in the listing), which is what
+  // lets the fix planner recommend more than just the size chart. Photo↔text matches default
+  // to "assume fine"; the real image checks override them server-side once a photo is
+  // analysed. Demo mode can force a mismatch.
   function derivedPayload(): ListingInput {
-    const fabric_stated = !!f.fabric;
-    const color_specificity = f.primary_color ? 2 : 0;
     return {
       ...f,
-      fabric_stated,
-      color_specificity,
       photo_color_match: demo.on ? demo.photo_color_match : 1,
       photo_fit_match: demo.on ? demo.photo_fit_match : 1,
       image_refs: photos.map((p) => p.ref),

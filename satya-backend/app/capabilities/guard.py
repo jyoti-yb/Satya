@@ -56,7 +56,9 @@ def check_safety(text: str, role: str = "user") -> bool:
 
 
 def in_scope(text: str) -> bool:
+    # Steer away ONLY clearly off-topic requests. Everything else is treated as in-scope and
+    # answered — crucially, questions in Hindi/Tamil/Telugu won't match the English in-scope
+    # keywords, so requiring a keyword match wrongly sent every non-English question to a
+    # ticket. Grounding + the system prompt keep replies on-topic without a hard gate.
     low = text.lower()
-    if any(k in low for k in _OUT_OF_SCOPE):
-        return False
-    return any(k in low for k in _IN_SCOPE)
+    return not any(k in low for k in _OUT_OF_SCOPE)

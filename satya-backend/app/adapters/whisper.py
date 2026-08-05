@@ -60,10 +60,10 @@ def transcribe(audio_bytes: bytes, filename: str = "note.m4a", language: str = "
     # If both Groq and local Whisper are unavailable, provide a simulated voice note transcription
     # in the correct language to show that the recording and upload plumbing is working.
     simulated_texts = {
-        "en": "How do I lower my return risk?",
-        "hi": "Mera return risk kaise kam karein?",
-        "ta": "எனது ரிட்டர்ன் ரிஸ்க్ எவ்வாறு குறைப்பது?",
-        "te": "నా రిటర్న్ రిస్క్ ఎలా తగ్గించాలి?"
+        "en": "Navy blue pure cotton straight kurti with floral pattern, round neck, 3/4 sleeve for festive occasion. Price is 499 rupees. Size chart complete.",
+        "hi": "Navy blue cotton straight kurti hai, floral pattern, round neck aur 3/4 sleeve hai festive occasion ke liye. Price 499 rupees.",
+        "ta": "Navy blue pure cotton straight kurti, floral pattern, round neck, 3/4 sleeve. Price 499 rupees.",
+        "te": "Navy blue pure cotton straight kurti, floral pattern, round neck, 3/4 sleeve. Price 499 rupees."
     }
     text = simulated_texts.get(language, simulated_texts["en"])
-    return {"text": f"[Voice Note] {text}", "source": "simulated"}
+    return {"text": text, "source": "simulated"}

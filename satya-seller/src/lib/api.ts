@@ -42,6 +42,7 @@ export interface RiskStatus {
   confidence_tier?: "HIGH" | "MEDIUM" | "LOW";
   action: "APPROVE" | "SUGGEST_FIX" | "STRONG_FIX" | "ASK_CLARIFICATION" | null;
   recommended_fix: RecommendedFix | null;
+  recommended_fixes?: RecommendedFix[];   // top-N ranked; [0] === recommended_fix
   clarification: Clarification | null;
   findings?: Finding[];
   explanation?: Explanation | null;
@@ -118,9 +119,9 @@ export interface ListingInput {
   occasion?: string;
   brand?: string;
   primary_color?: string;
-  fabric_stated?: boolean;
+  // fabric_stated + color_specificity are derived server-side from the listing copy,
+  // so they are intentionally not part of the client payload.
   size_chart_complete?: boolean;
-  color_specificity?: number;
   photo_color_match?: number;
   photo_fit_match?: number;
   image_refs?: string[];           // from uploadImages(); fused into identity + verified
@@ -284,7 +285,7 @@ export function streamStatus(
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = "";
-      for (;;) {
+      for (; ;) {
         const { done, value } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });

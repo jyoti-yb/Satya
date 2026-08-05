@@ -5,6 +5,7 @@ The chatbot answers from THIS + the seller's own catalogue data — never free-f
 knowledge — which is most of the guardrail.
 """
 from __future__ import annotations
+import re
 import numpy as np
 from ..adapters import embeddings
 
@@ -49,5 +50,12 @@ def _matrix() -> np.ndarray:
 def retrieve(query: str, k: int = 3) -> list[str]:
     q = embeddings.embed_text(query)
     sims = _matrix() @ q
-    top = np.argsort(-sims)[:k]
-    return [_texts[i] for i in top if sims[i] > 0]
+    # keyword-overlap boost: the offline hashing encoder is coarse, so back it with literal
+    # word overlap. This makes common English questions land on the right snippet reliably.
+    qwords = set(re.findall(r"[a-z]{3,}", query.lower()))
+    overlap = np.array(
+        [len(qwords & set(re.findall(r"[a-z]{3,}", t.lower()))) for t in _texts], dtype=float
+    )
+    score = sims + 0.12 * overlap
+    top = np.argsort(-score)[:k]
+    return [_texts[i] for i in top if score[i] > 0]

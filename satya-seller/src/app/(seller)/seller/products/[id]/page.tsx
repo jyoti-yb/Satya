@@ -24,7 +24,7 @@ import { ActionImpactCard } from "@/components/intelligence/action-impact-card";
 import { FindingCard } from "@/components/intelligence/finding-card";
 import { useAuth } from "@/lib/auth";
 import { useLiveStatus } from "@/lib/use-live-status";
-import { acceptFix, answerClarification, catalogHealth } from "@/lib/api";
+import { acceptFix, answerClarification, catalogHealth, type RecommendedFix } from "@/lib/api";
 import {
   pct,
   tierOf,
@@ -59,7 +59,7 @@ export default function ListingDetail() {
     if (!token) return;
     catalogHealth(token)
       .then((d) => setBenchmark(pct(d.avg_risk) ?? 26))
-      .catch(() => {});
+      .catch(() => { });
   }, [token]);
 
   async function onAccept(feature: string) {
@@ -108,13 +108,21 @@ export default function ListingDetail() {
   const tier = tierOf(status.risk_score);
   const band = riskBand(status.risk_score);
   const analyzing = status.updating || status.risk_score == null;
-  const fix = status.recommended_fix;
+  // top-N ranked fixes; fall back to the single recommended_fix for older payloads
+  const fixes: RecommendedFix[] =
+    status.recommended_fixes && status.recommended_fixes.length > 0
+      ? status.recommended_fixes
+      : status.recommended_fix
+        ? [status.recommended_fix]
+        : [];
+  const fix = fixes[0] ?? null;
+  const moreFixes = fixes.slice(1);
   const clar = status.clarification;
   const findings = status.findings ?? [];
   const explanation = status.explanation ?? null;
   const isMismatch = clar?.kind === "mismatch";
   const health = p == null ? null : Math.max(0, 100 - p);
-  const alerts = (fix ? 1 : 0) + (clar ? 1 : 0) + findings.length;
+  const alerts = fixes.length + (clar ? 1 : 0) + findings.length;
 
   return (
     <div className="flex-1 space-y-6">
@@ -172,8 +180,8 @@ export default function ListingDetail() {
                       tier === "high"
                         ? "bg-red-50 text-red-600"
                         : tier === "medium"
-                        ? "bg-amber-50 text-amber-600"
-                        : "bg-green-50 text-green-600"
+                          ? "bg-amber-50 text-amber-600"
+                          : "bg-green-50 text-green-600"
                     )}
                   >
                     {tier.toUpperCase()}
@@ -231,7 +239,7 @@ export default function ListingDetail() {
                   fix.delta * 100
                 )} points lower.`}
                 onApply={() => onAccept(fix.feature)}
-                onDismiss={() => {}}
+                onDismiss={() => { }}
               />
               <ActionImpactCard
                 logisticsSaved={`~${Math.round(fix.delta * 100)}%`}
@@ -254,6 +262,40 @@ export default function ListingDetail() {
                 </div>
               </div>
             )
+          )}
+
+          {/* other actionable fixes, ranked by their own measured impact */}
+          {moreFixes.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-sm font-bold text-slate-800">
+                <Sparkles className="w-4 h-4 text-slate-400" /> More ways to reduce returns
+              </div>
+              {moreFixes.map((mf) => (
+                <div
+                  key={mf.feature}
+                  className="flex items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-slate-800">
+                      {FEATURE_LABEL[mf.feature] ?? mf.feature}
+                    </p>
+                    <p className="text-[12px] text-slate-500 mt-0.5">{mf.message}</p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Predicted: {p}% → {pct(mf.new_risk)}% · about {Math.round(mf.delta * 100)} pts lower
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    disabled={acting}
+                    onClick={() => onAccept(mf.feature)}
+                  >
+                    {acting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Apply"}
+                  </Button>
+                </div>
+              ))}
+            </div>
           )}
 
           {/* gated vision-LLM explanation (Phase 4) */}

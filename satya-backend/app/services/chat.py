@@ -59,18 +59,23 @@ def _ground(seller_id: str, message: str, sku_id: str | None) -> dict:
 
 def _template_reply(message: str, ctx: dict) -> tuple[str, bool]:
     """Deterministic grounded answer (offline default). Returns (reply, grounded?)."""
+    low = message.lower()
     parts = []
+    # catalogue-intent questions -> lead with the real catalogue summary
+    if any(w in low for w in ("how many", "my listing", "catalog", "average", "overall",
+                              "worst", "riskiest", "highest", "how are my", "summary")):
+        parts.append(ctx["catalogue"])
     if ctx["sku"]:
         parts.append(ctx["sku"])
     if ctx["kb"]:
         parts.append(ctx["kb"][0])
     grounded = bool(parts)
     if not grounded:
-        parts.append("I can help with your listings and return-risk scores, but I don't have "
-                     "a specific answer for that from your catalogue.")
-    if "catalogue" in ctx and ("how many" in message.lower() or "my listing" in message.lower()
-                               or "catalog" in message.lower()):
-        parts.insert(0, ctx["catalogue"])
+        # helpful capability hint instead of a dead end (and no ticket push)
+        parts.append("I help with your listings and return-risk scores. Try asking \u201cwhy is this "
+                     "listing risky?\u201d, \u201cwhat fix helps most?\u201d, or \u201cwhat does a Red band mean?\u201d "
+                     "\u2014 or open a listing and ask me about it directly. For real conversational "
+                     "answers in your language, the assistant runs best with the Groq backend enabled.")
     return " ".join(parts), grounded
 
 
@@ -125,9 +130,12 @@ def answer(seller_id: str, message: str, history: list[dict] | None = None,
     if not guard.check_safety(reply, "assistant"):
         reply = guard.SAFETY_REFUSAL
 
-    # 6) escalation: offer when the seller describes a problem or we couldn't ground an answer
+    # 6) escalation: ONLY when the seller actually describes a problem (bug/payment/etc.).
+    # Previously we also escalated whenever the offline template couldn't ground an answer,
+    # which — combined with the scope bug — made ordinary questions (especially in Hindi)
+    # push a ticket. A question we can't fully answer is not a support ticket.
     problem = any(k in message.lower() for k in _PROBLEM)
-    can_escalate = problem or not grounded
+    can_escalate = problem
     suggested = _suggest_ticket(message, seller_id) if can_escalate else None
     return {"reply": reply, "sources": ctx["kb"], "blocked": None,
             "can_escalate": can_escalate, "suggested_ticket": suggested}

@@ -20,14 +20,14 @@ shap                          # per-listing attribution -> feeds the counterfact
 scikit-learn                  # AUC during training
 
 # --- optional live model input (heavy: pulls torch). Enable via env, then install. ---
-# sentence-transformers       # SATYA_EMBED_BACKEND=e5  and/or  SATYA_CLIP_ENABLED=true
-# faster-whisper              # local Whisper fallback when no Groq key
-#
+sentence-transformers       # SATYA_EMBED_BACKEND=e5  and/or  SATYA_CLIP_ENABLED=true
+faster-whisper              # local Whisper fallback when no Groq key
+
 # --- optional multimodal identity (Phase 1). Enable with SATYA_EMBED_BACKEND=fashion_siglip
 #     (SATYA_EMBED_DIM=768), then install this group. Fetches Marqo-FashionSigLIP weights
 #     from HuggingFace on first use. Torch-free default stays 'hashing'; 'local_multimodal'
 #     is a torch-free stand-in for the same fusion path. ---
-# torch
-# open-clip-torch             # loads hf-hub:Marqo/marqo-fashionSigLIP
-# pillow                      # image decode for the real image encoder
-# easyocr                     # SATYA_OCR_BACKEND=easyocr (Phase 3, multilingual OCR; pulls torch)
+torch
+open-clip-torch             # loads hf-hub:Marqo/marqo-fashionSigLIP
+pillow                      # image decode for the real image encoder
+easyocr                     # SATYA_OCR_BACKEND=easyocr (Phase 3, multilingual OCR; pulls torch)
