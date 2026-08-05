@@ -26,7 +26,11 @@ services:
     build: .
     env_file:
     - .env
-    command: python scripts/bootstrap.py --reset
+    # Non-destructive: retrains ONLY when the model is missing or its training inputs
+    # changed (signature check in bootstrap). Preserves the DB (incl. real seller
+    # listings) across deploys. Use `docker compose run --rm init python scripts/bootstrap.py --reset`
+    # for a full wipe + rebuild.
+    command: python scripts/bootstrap.py
     volumes: ["modeldata:/app/data"]
     depends_on:
       db: {condition: service_healthy}

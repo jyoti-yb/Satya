@@ -35,7 +35,8 @@ def analyze_sku(sku_id: str, lang: str = "en") -> dict:
     vec = features.build_vector(attrs, self_consistency=sc, neighbor_stats=nb, prior=prior)
     risk = scorer.predict(vec)
     conf = conformal.confidence(risk)
-    fix = counterfactual.best_fix(vec, risk)
+    fixes = counterfactual.ranked_fixes(vec, risk, k=3)
+    fix = fixes[0] if fixes else None
     # a verified image<->text contradiction is a more specific ask than a disclosure gap
     question = clarify.from_findings(findings, lang) or clarify.maybe_ask(attrs, risk, lang=lang)
     explanation = vision_explain.maybe_explain(image_refs, attrs, findings, risk, lang)  # gated VLM
@@ -57,6 +58,7 @@ def analyze_sku(sku_id: str, lang: str = "en") -> dict:
         "confidence_tier": conformal.tier(conf),
         "action": action,
         "recommended_fix": fix,
+        "recommended_fixes": fixes,
         "clarification": question,
         "findings": findings,
         "explanation": explanation,

@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS sku_risk_scores (
 );
 ALTER TABLE sku_risk_scores ADD COLUMN IF NOT EXISTS findings JSONB NOT NULL DEFAULT '[]';
 ALTER TABLE sku_risk_scores ADD COLUMN IF NOT EXISTS explanation JSONB;
+-- top-N ranked counterfactual fixes (recommended_fix stays the single best, == [0])
+ALTER TABLE sku_risk_scores ADD COLUMN IF NOT EXISTS recommended_fixes JSONB NOT NULL DEFAULT '[]';
 
 CREATE TABLE IF NOT EXISTS category_priors (
     category      TEXT PRIMARY KEY,

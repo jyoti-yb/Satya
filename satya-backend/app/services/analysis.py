@@ -7,7 +7,7 @@ drops a job; `status` reads the precomputed score. The heavy work is the worker'
 from ..db import listings, scores, jobs
 from ..adapters import embeddings
 from ..capabilities import consistency
-from ..ml import features as F
+from ..ml import features as F, text_signals
 from .. import config
 from ..config import IDENTITY_ATTRS
 
@@ -17,6 +17,10 @@ def save_and_enqueue(sku_id: str, seller_id: str, attributes: dict, lang: str = 
     """Instant save: embed identity (cheap, no model), upsert, enqueue analysis.
     Returns immediately — the score lands later via the worker + NOTIFY/SSE."""
     attributes = {**attributes, "sku_id": sku_id, "seller_id": seller_id}
+    # DISCLOSURE quality is derived from the seller's own copy (title + description),
+    # never self-reported — this is the single source of truth for fabric_stated /
+    # color_specificity. Identity (fabric/colour values) is left exactly as entered.
+    attributes = text_signals.apply_disclosure_signals(attributes)
     image_refs = attributes.get("image_refs") or []
     emb = embeddings.embed(attributes, image_refs)      # identity = text (+ image) fused
     listings.upsert(sku_id, seller_id, state, attributes, emb)
@@ -35,7 +39,8 @@ def status(sku_id: str) -> dict:
     updating = (q in ("queued", "running")) or (score is not None and score.get("stale_flag") == 1)
     if score is None:
         return {"sku_id": sku_id, "known": True, "risk_score": None, "risk_tier": None,
-                "action": None, "updating": True, "recommended_fix": None, "clarification": None}
+                "action": None, "updating": True, "recommended_fix": None,
+                "recommended_fixes": [], "clarification": None}
     return {
         "sku_id": sku_id,
         "known": True,
@@ -45,6 +50,7 @@ def status(sku_id: str) -> dict:
         "confidence_tier": score["confidence_tier"],
         "action": score["action"],
         "recommended_fix": score["recommended_fix"],
+        "recommended_fixes": score.get("recommended_fixes") or [],
         "clarification": score["clarification"],
         "findings": score.get("findings", []),
         "explanation": score.get("explanation"),

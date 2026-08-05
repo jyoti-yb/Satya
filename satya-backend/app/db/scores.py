@@ -9,16 +9,20 @@ def write_result(sku_id: str, result: dict, shap: dict, severity: str) -> None:
     with conn() as c:
         c.execute(
             "INSERT INTO sku_risk_scores(sku_id, score, confidence, confidence_tier, action, "
-            "  recommended_fix, clarification, findings, explanation, stale_flag, version, computed_at) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,0,1, now()) "
+            "  recommended_fix, recommended_fixes, clarification, findings, explanation, "
+            "  stale_flag, version, computed_at) "
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,0,1, now()) "
             "ON CONFLICT (sku_id) DO UPDATE SET "
             "  score=EXCLUDED.score, confidence=EXCLUDED.confidence, "
             "  confidence_tier=EXCLUDED.confidence_tier, action=EXCLUDED.action, "
-            "  recommended_fix=EXCLUDED.recommended_fix, clarification=EXCLUDED.clarification, "
+            "  recommended_fix=EXCLUDED.recommended_fix, "
+            "  recommended_fixes=EXCLUDED.recommended_fixes, "
+            "  clarification=EXCLUDED.clarification, "
             "  findings=EXCLUDED.findings, explanation=EXCLUDED.explanation, "
             "  stale_flag=0, version=sku_risk_scores.version+1, computed_at=now()",
             (sku_id, result["risk"], result["confidence"], result["confidence_tier"],
-             result["action"], Jsonb(result["recommended_fix"]), Jsonb(result["clarification"]),
+             result["action"], Jsonb(result["recommended_fix"]),
+             Jsonb(result.get("recommended_fixes", [])), Jsonb(result["clarification"]),
              Jsonb(result.get("findings", [])), Jsonb(result.get("explanation"))),
         )
         c.execute(

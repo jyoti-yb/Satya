@@ -198,6 +198,31 @@ FABRIC_SYNONYMS = {                  # canonical fabric <- Hindi/Tamil/Telugu + 
     "linen":     ["linen", "\u0932\u093f\u0928\u0928"],
 }
 
+# ---------------------------------------------------------------------------
+# colour-specificity vocabulary (text-derived disclosure signal, see ml/text_signals.py)
+#   specific shade in the copy -> 2 | a bare/vague colour word -> 1 | no colour word -> 0
+# Kept here (single source of truth) so the seller-copy derivation and any future
+# retraining agree on what "specific" means.
+# ---------------------------------------------------------------------------
+SPECIFIC_COLOR_TERMS = {
+    "navy blue", "navy", "maroon", "mustard", "teal", "olive", "burgundy",
+    "turquoise", "beige", "charcoal", "magenta", "lavender", "coral", "rust",
+    "wine", "peach", "mint", "sky blue", "off white", "rose gold", "mauve",
+    "khaki", "indigo", "crimson", "scarlet", "emerald", "cyan", "tan",
+}
+BASIC_COLOR_TERMS = {
+    "red", "blue", "green", "black", "white", "pink", "yellow", "orange",
+    "purple", "grey", "gray", "brown", "gold", "golden", "silver",
+}
+VAGUE_COLOR_TERMS = {
+    "multicolour", "multicolor", "assorted", "various", "printed",
+    "mixed", "colourful", "colorful", "multi",
+}
+COLOR_MODIFIERS = {
+    "dark", "light", "deep", "bright", "pale", "navy", "sky", "hot",
+    "neon", "dull", "royal", "baby", "jet", "off",
+}
+
 # ----- decision policy thresholds -----
 RISK_STRONG = 0.75
 RISK_SOFT = 0.45

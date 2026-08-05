@@ -25,10 +25,11 @@ class ListingIn(BaseModel):
     occasion: Optional[str] = None
     brand: Optional[str] = None
     primary_color: Optional[str] = None
-    # quality / disclosure signals (risk-model inputs; what the counterfactual flips)
-    fabric_stated: bool = False
+    # quality / disclosure signals (risk-model inputs; what the counterfactual flips).
+    # fabric_stated + color_specificity are NOT accepted from the client — the server
+    # derives them from the seller's copy (see ml/text_signals.py). size_chart_complete
+    # is the one signal only the seller knows, so it stays an explicit input.
     size_chart_complete: bool = False
-    color_specificity: int = 0
     photo_color_match: int = 1
     photo_fit_match: int = 1
     # product images (content-addressed refs from POST /listing/{sku}/image); identity
