@@ -123,12 +123,12 @@ def _observe(ref: str, category: str, attributes: dict | None = None) -> dict | 
     if not images.exists(ref):
         return None
     try:
-        if settings.embed_backend == "fashion_siglip":
+        if settings.vision_llm_backend == "groq":
+            obs = _observe_vlm(ref, category, attributes or {})   # hosted read wins when on
+        elif settings.embed_backend == "fashion_siglip":
             obs = _observe_siglip(ref, category)
         elif settings.embed_backend == "local_multimodal":
             obs = _observe_planted(ref)
-        elif settings.vision_llm_backend == "groq":
-            obs = _observe_vlm(ref, category, attributes or {})
         else:
             obs = None
     except Exception:
@@ -155,8 +155,7 @@ def verify(image_refs: list[str] | None, attributes: dict) -> dict:
     if obs is None:
         return _self_reported(attributes, has_image=True)
 
-    obs_source = "vision_llm" if settings.vision_llm_backend == "groq" \
-        and settings.embed_backend not in _MULTIMODAL else settings.embed_backend
+    obs_source = "vision_llm" if settings.vision_llm_backend == "groq" else settings.embed_backend
     findings, color_match = [], 1
 
     # CATEGORY first: a wrong garment (saree photo on a kurti listing) is the most
